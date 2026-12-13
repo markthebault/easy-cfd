@@ -1,7 +1,7 @@
 // Step 1: the car. Source files, units and axes, clearance, parts and roles, geometry checks.
 
 import { useRef, useState } from "react";
-import { AlertTriangle, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, FlipVertical2, Lightbulb, Plus, RotateCw, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, FlipVertical2, Lightbulb, Plus, RotateCw, Upload, X } from "lucide-react";
 import type { AxisName, Units } from "../geometry/model";
 import { useStore } from "../store/store";
 import {
@@ -11,7 +11,7 @@ import { ROAD_CONTACT_ERROR, roadPosition } from "../geometry/roadPosition";
 import { fixAxes, flipUpsideDown, swapNoseTail, turn90 } from "../store/geometry";
 import { Field, NumberField, Segmented, Toggle } from "./controls";
 import { GroupsPanel } from "./GroupsPanel";
-import { fmt, fmtInt } from "./format";
+import { fmt, fmtInt, sampleLabel } from "./format";
 
 const AXES: AxisName[] = ["-X", "+X", "-Y", "+Y", "-Z", "+Z"];
 
@@ -29,7 +29,7 @@ export function CarStep() {
   const [allFiles, setAllFiles] = useState(false);
   const replaceInput = useRef<HTMLInputElement>(null);
   const o = design.importOptions;
-  const sample = design.source.kind === "sample";
+  const sample = design.source.kind === "sample" ? design.source : null;
   const dims = report?.dimensions ?? [0, 0, 0];
   const canContinue = !busy && !!report && report.errors.length === 0 && confirmed;
   const position = roadPosition(parts);
@@ -38,13 +38,14 @@ export function CarStep() {
   const needsGap = report?.errors.includes(ROAD_CONTACT_ERROR) ?? false;
 
   return (
+    <>
     <div className="step-body">
       <div className="source-row">
         {sample ? (
           <div className="source-sample">
-            <span className="source-name">Built-in sample car</span>
+            <span className="source-name">{sampleLabel(sample)}</span>
             <Toggle
-              checked={design.source.kind === "sample" && design.source.wing}
+              checked={sample.wing}
               onChange={(w) => loadSample(w)}
               label="Rear wing"
             />
@@ -115,8 +116,8 @@ export function CarStep() {
         </ul>
       )}
 
-      <div className="group">
-        <div className="group-title">Size and orientation</div>
+      <details className="group orientation" open={!sample}>
+        <summary>Size and orientation <span>{o.units} · {o.forward} nose · {o.up} up</span></summary>
         <Field label="File units">
           <Segmented<Units>
             label="File units"
@@ -143,17 +144,17 @@ export function CarStep() {
           <button className="btn ghost sm" onClick={() => setImport(swapNoseTail(o))}><ArrowLeftRight size={15} /> Nose ↔ tail</button>
           <button className="btn ghost sm" onClick={() => setImport(flipUpsideDown(o))}><FlipVertical2 size={15} /> Flip</button>
         </div>
-      </div>
+      </details>
 
       <div className="group road-position">
         <div className="road-position-heading"><div className="group-title">Position above road</div><span className={`height-status ${height >= -1e-6 && height <= 0.005 + 1e-6 ? "grounded" : ""}`}>{height < -1e-6 ? "Below road" : height < 1e-6 ? "Exact contact" : height <= 0.005 + 1e-6 ? "On ground" : "Raised"}</span></div>
-        <p className="muted small">{position.wheels ? "Height is measured under the lowest enabled wheel. Every part moves together." : "No wheels marked. Height is measured under the model’s lowest enabled part."}</p>
+        <p className="muted small">{position.wheels ? "Measured from the lowest enabled wheel." : "No wheels marked. Height is measured under the model’s lowest enabled part."}</p>
         <div className="height-actions">
           <button className="btn ghost sm" disabled={!!busy || position.height === null} onClick={() => setRoadHeight(0.005, true)} title="Place the car at road level with the 5 mm gap required for simulation"><ArrowDownToLine size={15} />{position.wheels ? "Place wheels on ground" : "Place model on ground"}</button>
           <button className="btn ghost sm" disabled={!!busy || position.height === null} onClick={() => setRoadHeight(0.15)}><ArrowUpFromLine size={15} />Lift car</button>
         </div>
         {needsGap && <div className="road-contact-note" role="status">Ground contact is set. Before running, use <b>Simulation gap</b> below to leave the required 5 mm clearance.</div>}
-        <Field label="Height above road" hint="Ground placement leaves a 5 mm simulation gap. Enter 0 mm for exact contact in the preview.">
+        <Field label="Height above road" hint="Use 5 mm for ground placement or 0 mm for a contact preview.">
           <div className="row gap-s">
             <NumberField value={+(height * 1000).toFixed(1)} min={0} max={2000} step={1} unit="mm" label="Height above road" onChange={(v) => setRoadHeight(v / 1000)} width={110} />
             <button className="btn ghost sm" disabled={!!busy || position.height === null} onClick={() => setRoadHeight(0.005, true)}>Simulation gap <span className="muted">5 mm</span></button>
@@ -164,13 +165,16 @@ export function CarStep() {
       <GroupsPanel />
       <small className="field-hint">Wheels spin at road speed about their centre when "Rotating wheels" is on.</small>
 
+    </div>
+    <div className="step-actions">
       <label className={`confirm ${confirmed ? "on" : ""}`}>
         <input type="checkbox" disabled={!!busy || !report} checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
         <span>I checked size, orientation, wheels and clearance.</span>
       </label>
       <button className="btn primary block" disabled={!canContinue} onClick={() => goStep("conditions")}>
-        Continue to conditions
+        Continue to conditions <ArrowRight size={17} />
       </button>
     </div>
+    </>
   );
 }

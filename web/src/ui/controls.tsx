@@ -127,6 +127,7 @@ export function Slider(props: {
       <input
         type="range"
         aria-label={props.label}
+        aria-valuenow={props.value}
         aria-valuetext={typeof props.display === "string" ? props.display : undefined}
         min={props.min}
         max={props.max}

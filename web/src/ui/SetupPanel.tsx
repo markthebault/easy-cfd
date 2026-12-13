@@ -1,7 +1,4 @@
-// The ① Car → ② Conditions → ③ Run flow. Only the active step is open; the others collapse to a
-// one-line summary that reopens them.
-
-import { Check, ChevronRight } from "lucide-react";
+import { Car, Check, Play, Wind } from "lucide-react";
 import { useStore } from "../store/store";
 import { app, goStep, type Step } from "../store/app";
 import { CarStep } from "./CarStep";
@@ -40,21 +37,22 @@ export function SetupPanel() {
   ];
 
   return (
-    <div className="steps">
-      {steps.map((st, i) => {
-        const open = st.id === step;
-        return (
-          <section key={st.id} className={`step ${open ? "open" : ""} ${st.done ? "done" : ""} ${st.locked ? "locked" : ""}`}>
-            <button className="step-head" disabled={open || st.locked} onClick={() => goStep(st.id)} aria-expanded={open} data-testid={`step-${st.id}`}>
-              <span className="step-num">{st.done && !open ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
-              <span className="step-title">{st.title}</span>
-              {!open && <span className="step-summary">{st.locked ? "Check the car first" : st.summary}</span>}
-              {!open && !st.locked && <ChevronRight size={16} className="step-chev" />}
+    <>
+      <nav className="steps" aria-label="Simulation setup">
+        {steps.map((st, i) => {
+          const active = st.id === step;
+          const Icon = [Car, Wind, Play][i];
+          return (
+            <button key={st.id} className="step-head" disabled={st.locked}
+              aria-current={active ? "step" : undefined} title={st.locked ? "Check the car first" : st.summary}
+              onClick={() => goStep(st.id)} data-testid={`step-${st.id}`}>
+              <span className="step-num">{st.done && !active ? <Check size={15} strokeWidth={3} /> : <Icon size={16}/>}</span>
+              {st.title}
             </button>
-            {open && (st.id === "car" ? <CarStep /> : st.id === "conditions" ? <ConditionsStep /> : <RunStep />)}
-          </section>
-        );
-      })}
-    </div>
+          );
+        })}
+      </nav>
+      {step === "car" ? <CarStep /> : step === "conditions" ? <ConditionsStep /> : <RunStep />}
+    </>
   );
 }

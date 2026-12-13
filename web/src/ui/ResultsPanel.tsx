@@ -131,7 +131,6 @@ export function ResultsPanel() {
     <div className="results">
       <div className="results-head">
         <div className="results-eyebrow">
-          <span className="eyebrow">Result · {fmtDate(doc.createdAt)}</span>
           <span className="engine-badge" data-testid="result-engine">{engineLabel(r)}</span>
           {r.settled ? (
             <span className="badge ok" title="Forces varied little over the averaging window"><CheckCircle2 size={13} /> Settled</span>
@@ -140,14 +139,43 @@ export function ResultsPanel() {
           )}
         </div>
         <h2 title={doc.designName}>{doc.designName}</h2>
+        <p className="muted small">{fmtDate(doc.createdAt)}</p>
         <p className="muted small">{conditionsLine(doc.settings)}</p>
         <p className="muted small" data-testid="run-boundaries">{boundaryLine(doc.settings)}</p>
         {groupsLine(doc.geometry) && <p className="small groups-line" data-testid="run-groups">Groups: {groupsLine(doc.geometry)}</p>}
       </div>
 
       <Headline run={run} />
-      <TyreLoadPanel key={doc.id} run={run} />
-      <AeroBalancePanel run={run} />
+      <div className="actions">
+        <div className="row gap-s wrap">
+          <button className="btn ghost sm" onClick={() => exportJSON(doc)}><FileJson size={15} /> JSON</button>
+          <button className="btn ghost sm" onClick={() => exportCSV(doc)}><FileSpreadsheet size={15} /> CSV</button>
+          <button className="btn ghost sm" onClick={() => stages.main && exportPNG(stages.main.screenshot(), `${doc.designName}-${doc.id}`)}><Image size={15} /> PNG</button>
+        </div>
+        {others.length > 0 && (
+          <div className="row gap-s">
+            <select value={compareWith} onChange={(e) => setCompareWith(e.target.value)} aria-label="Run to compare with">
+              <option value="">Compare with…</option>
+              {others.map((o) => (
+                <option key={o.id} value={o.id}>{o.designName}{groupsLine(o.geometry) ? ` · ${groupsLine(o.geometry)}` : ""} · {engineLabel(o.result)} · {Math.round(o.settings.speed_kmh)} km/h · {fmtDate(o.createdAt)}</option>
+              ))}
+            </select>
+            <button className="btn ghost sm" disabled={!compareWith} onClick={() => startCompare(doc.id, compareWith)}><Columns2 size={15} /> Compare</button>
+          </div>
+        )}
+        <button
+          className="btn secondary block"
+          onClick={() => (design?.id === doc.designId
+            ? app.set({ view: "setup", step: app.get().confirmed ? "conditions" : "car" })
+            : openDesign(doc.designId))}
+        >
+          <Pencil size={15} /> Edit setup
+        </button>
+      </div>
+      <div className="section-title">Force history <span className="muted">shaded: averaging window</span></div>
+      <ForceChart history={r.history} averageFrom={avgFrom} height={150} maIterations={win} unit={unit} />
+      <StatsTable history={r.history} iterations={win} onIterations={setPick} unit={unit} />
+
       <p className="muted small">Force settling, residual convergence, grid sensitivity and physical accuracy are separate checks. These predictions remain exploratory.</p>
 
       {r.warnings.length > 0 && (
@@ -159,6 +187,9 @@ export function ResultsPanel() {
       )}
 
       <Breakdown run={run} />
+      <TyreLoadPanel key={doc.id} run={run} />
+      <AeroBalancePanel run={run} />
+
       <GroupForces run={run} />
       {r.reconciliation && <p className="field-hint">Component integration: {r.reconciliation.complete ? "reconciled" : "incomplete or inconsistent"} · force error {r.reconciliation.forceError.toExponential(2)} N · moment error {r.reconciliation.momentError.toExponential(2)} N m.</p>}
 
@@ -187,10 +218,6 @@ export function ResultsPanel() {
         </div>
       )}
 
-      <div className="section-title">Force history <span className="muted">shaded: averaging window</span></div>
-      <ForceChart history={r.history} averageFrom={avgFrom} height={150} maIterations={win} unit={unit} />
-      <StatsTable history={r.history} iterations={win} onIterations={setPick} unit={unit} />
-
       <dl className="meta">
         <div><dt>Cells</dt><dd>{fmtCells(r.cells)}</dd></div>
         {of && (
@@ -211,30 +238,6 @@ export function ResultsPanel() {
         <div className="wide"><dt>Solver</dt><dd title={doc.adapter}>{doc.adapter || "–"}</dd></div>
       </dl>
 
-      <div className="actions">
-        <div className="row gap-s wrap">
-          <button className="btn ghost sm" onClick={() => exportJSON(doc)}><FileJson size={15} /> JSON</button>
-          <button className="btn ghost sm" onClick={() => exportCSV(doc)}><FileSpreadsheet size={15} /> CSV</button>
-          <button className="btn ghost sm" onClick={() => stages.main && exportPNG(stages.main.screenshot(), `${doc.designName}-${doc.id}`)}><Image size={15} /> PNG</button>
-        </div>
-        {others.length > 0 && (
-          <div className="row gap-s">
-            <select value={compareWith} onChange={(e) => setCompareWith(e.target.value)} aria-label="Run to compare with">
-              <option value="">Compare with…</option>
-              {others.map((o) => (
-                <option key={o.id} value={o.id}>{o.designName}{groupsLine(o.geometry) ? ` · ${groupsLine(o.geometry)}` : ""} · {engineLabel(o.result)} · {Math.round(o.settings.speed_kmh)} km/h · {fmtDate(o.createdAt)}</option>
-              ))}
-            </select>
-            <button className="btn ghost sm" disabled={!compareWith} onClick={() => startCompare(doc.id, compareWith)}><Columns2 size={15} /> Compare</button>
-          </div>
-        )}
-        <button
-          className="btn ghost block"
-          onClick={() => (design?.id === doc.designId ? app.set({ view: "setup", step: "conditions" }) : openDesign(doc.designId))}
-        >
-          <Pencil size={15} /> Change the setup and run again
-        </button>
-      </div>
     </div>
   );
 }

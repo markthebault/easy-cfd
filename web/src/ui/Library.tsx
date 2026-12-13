@@ -8,7 +8,7 @@ import { importedRunIds, importServerRun } from "../store/openfoamRuns";
 import { useStore } from "../store/store";
 import { app, deleteDesign, duplicateDesign, newDesign, openDesign, renameDesign } from "../store/app";
 import { deleteRun, openRun, startCompare } from "../store/runs";
-import { conditionsLine, fmtDate, groupsLine, verticalLoad } from "./format";
+import { sampleLabel, conditionsLine, fmtDate, groupsLine, verticalLoad } from "./format";
 
 function Rename({ value, onDone }: { value: string; onDone: (v: string | null) => void }) {
   const [v, setV] = useState(value);
@@ -119,7 +119,7 @@ export function Library() {
                   ) : (
                     <button className="lib-main" onClick={() => openDesign(d.id)}>
                       <b>{d.name}</b>
-                      <span>{d.source.kind === "sample" ? "Sample car" : `${d.source.files.length} file${d.source.files.length > 1 ? "s" : ""}`} · {fmtDate(d.updatedAt)}</span>
+                      <span>{d.source.kind === "sample" ? sampleLabel(d.source) : `${d.source.files.length} file${d.source.files.length > 1 ? "s" : ""}`} · {fmtDate(d.updatedAt)}</span>
                     </button>
                   )}
                   <div className="lib-actions">

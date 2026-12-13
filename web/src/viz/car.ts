@@ -131,8 +131,8 @@ export function applyPressureColors(pos: Float32Array, cp: Float32Array | null, 
 
 export function clayMaterial(role: "body" | "wheel"): THREE.MeshPhysicalMaterial {
   return role === "wheel"
-    ? new THREE.MeshPhysicalMaterial({ color: 0x24262b, roughness: 0.72, metalness: 0.0, clearcoat: 0.05 })
-    : new THREE.MeshPhysicalMaterial({ color: 0xd9d6cf, roughness: 0.38, metalness: 0.0, clearcoat: 0.7, clearcoatRoughness: 0.18 });
+    ? new THREE.MeshPhysicalMaterial({ color: 0x171d24, roughness: 0.78, metalness: 0.0, clearcoat: 0.05 })
+    : new THREE.MeshPhysicalMaterial({ color: 0xbfcee0, roughness: 0.26, metalness: 0.52, clearcoat: 0.8, clearcoatRoughness: 0.12 });
 }
 
 export function pressureMaterial(): THREE.MeshStandardMaterial {

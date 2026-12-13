@@ -12,10 +12,12 @@ interface Tick {
 }
 
 function Legend({ title, unit, map, ticks }: { title: string; unit: string; map: MapName; ticks: Tick[] }) {
+  const [name, detail] = title.split(" · ");
   return (
     <div className="legend">
       <div className="legend-title">
-        {title} <span className="muted">{unit}</span>
+        <span>{name}{detail && <span className="legend-detail"> · {detail}</span>}</span>
+        <span className="muted">{unit}</span>
       </div>
       <div className="legend-bar" style={{ background: cssGradient(map) }} />
       <div className="legend-ticks">

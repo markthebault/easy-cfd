@@ -5,16 +5,23 @@ Explore airflow around a car or a part. Compare drag, downforce, and design chan
 [**Open EasyCFD**](https://easy-cfd.mthracelab.com/)
 
 ![EasyCFD: car airflow and simulation results](docs/easycfd-web.png)
+[View the mobile results screen](docs/easycfd-mobile.png)
 
 ## Start here
 
-1. Load the sample car, or import an STL, OBJ, GLB, or glTF model.
+1. Choose **Open GT4 RS**, select another sample, or import an STL, OBJ, GLB, or glTF model.
 2. Check the model's units and orientation. Set the speed and yaw angle.
 3. Run a simulation. Inspect the results and airflow. Compare two runs to study a change.
 
 Browser OpenFOAM runs entirely on your device using WebAssembly. It needs a modern browser with WebAssembly and WebGL support, and stores projects and results in your browser. Quick and Fast are light options; Detailed uses 1,000 iterations and up to 600,000 cells for a longer browser run. Advanced meshes and physical-time recordings use the connected OpenFOAM backend.
 
 Treat the results as exploratory estimates. They do not establish real vehicle loads or aerodynamic accuracy. Read the [validation notes](web/VALIDATION.md) before you use the numbers for a design decision.
+
+## Porsche 718 Cayman GT4 RS sample
+
+The featured car is an independently modelled approximation. To compare the wing, run the car once, return to **Car**, switch **Rear wing** off and repeat with the same settings. The moving lines during setup illustrate airflow. Use the results view to inspect a solved field.
+
+The [Blender project](assets/models/porsche-718-cayman-gt4-rs/porsche_718_cayman_gt4_rs.blend) contains the body, four wheels, a rear wing and a separate studio trim collection. Only the six closed [STL files](web/public/gt4rs) enter the solver. Their coordinates are in metres, with the nose along −X, +Z up and 10 mm of clearance. The assembled car measures 4.49 × 2.00 × 1.267 m. For re-export from Blender, rotate the −Y-facing model −90° about Z and raise it 10 mm. Apply the same transform to the preview trim and keep it out of the STLs.
 
 ## Aero overview
 

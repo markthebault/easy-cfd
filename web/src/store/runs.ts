@@ -87,7 +87,7 @@ export async function startRun() {
   controller = new AbortController();
   const signal = controller.signal;
   app.set({
-    view: "live", viz: vizForCar(s.viz, low, high),
+    view: "live", viz: vizForCar({...s.viz, orbit:false, meshView:false}, low, high),
     live: {
       engine: "openfoam", runtime: "wasm", stage: "preparing", serverStage: "Loading browser OpenFOAM", fraction: 0,
       elapsed: 0, cells: 0, history: [],

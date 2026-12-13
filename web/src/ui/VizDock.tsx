@@ -1,7 +1,7 @@
 // Visualisation layers: toggle chips plus the options of the layer in focus.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Car, ChevronUp, CircleGauge, Cloud, Grid2X2, Layers, Maximize2, PanelLeftOpen, Pause, Play, RotateCcw, Spline, Wind, X } from "lucide-react";
+import { Car, ChevronUp, CircleGauge, Cloud, Grid2X2, Layers, Maximize2, PanelLeftOpen, Pause, Play, RotateCcw, SlidersHorizontal, Spline, Wind, X } from "lucide-react";
 import type { FlowAnimation } from "../solver/animation";
 import type { VizField } from "../solver/extract";
 import { useStore } from "../store/store";
@@ -203,6 +203,13 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
   const { field, particles, surface } = props;
   const viz = useStore(app, (s) => s.viz);
   const [focus, setFocus] = useState<Layer | null>(null);
+  const [layers, setLayers] = useState(false);
+  useEffect(() => {
+    if (!layers) return;
+    const dismiss = (event: KeyboardEvent) => { if (event.key === "Escape") setLayers(false); };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [layers]);
   const [picker, setPicker] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const closePicker = useCallback(() => { setPicker(false); launcher.current?.focus(); }, []);
@@ -215,10 +222,11 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
     const section = mode === "animation" ? props.animation?.sections?.find(p=>p.id===props.animation?.section) : undefined;
     setViz({...analysisPreset(mode, viz, field, stage.carBounds()),...(section ? {sliceAxis:section.axis,slicePos:section.position,animationAppearance:"colours"} : {})});
     for (const id of ids) stages[id]?.setView(section ? sliceView(section.axis) : a.view, viz.playing, false, mode === "overview" ? "overview" : (a.layer === "slice" || a.layer === "animation"), a.layer === "forces");
-    setFocus(window.innerWidth <= 760 ? null : a.layer);
+    setFocus(window.matchMedia("(max-width: 1020px), (max-height: 540px)").matches ? null : a.layer);
     closePicker();
   };
   const toggle = (l: Layer) => {
+    setLayers(false);
     const on = !(viz[l] && (l !== "slice" || !viz.animation));
     // A section plane reads best on its own: smoke off, camera facing the plane.
     const ids = props.stageIds ?? ["main"];
@@ -250,18 +258,33 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
           <Options layer={shownFocus} viz={viz} field={field} particles={particles} stageIds={props.stageIds} forces={props.forces} driving={props.driving} animation={props.animation} />
         </div>
       )}
-      <div className="analysis-launcher glass"><button ref={launcher} className={`analysis-open ${picker ? "on" : ""}`} aria-expanded={picker} aria-controls="analysis-picker" onClick={() => picker ? closePicker() : setPicker(true)}><Grid2X2 size={17} /><span>Explore airflow</span><ChevronUp size={14} /></button><span className="analysis-current">{current?.title ?? "Custom layers"}</span>{current && !picker && <button className="btn ghost sm" aria-label="View settings" onClick={() => setFocus(shownFocus ? null : current.layer)}>Settings</button>}</div>
-      <div className="viz-bar glass" role="toolbar" aria-label="Visualisation layers">
+      <div className="analysis-launcher glass">
+        <button ref={launcher} className={`analysis-open ${picker ? "on" : ""}`} aria-expanded={picker} aria-controls="analysis-picker"
+          onClick={() => { setLayers(false); if (picker) closePicker(); else setPicker(true); }}>
+          <Grid2X2 size={17} /><span>Explore airflow</span><ChevronUp size={14} />
+        </button>
+        <span className="analysis-current">{current?.title ?? "Custom layers"}</span>
+        {current && !picker && <button className="icon-btn" aria-label="View settings" title="View settings"
+          onClick={() => { setLayers(false); setFocus(shownFocus ? null : current.layer); }}><SlidersHorizontal size={17}/></button>}
+        <button className="icon-btn layers-open" aria-label="Visualisation layers" aria-expanded={layers}
+          onClick={() => { setPicker(false); setFocus(null); setLayers(!layers); }}><Layers size={18}/></button>
+        <button className="icon-btn" disabled={!animated || !field} onClick={() => setViz({ playing: !viz.playing })} aria-label={viz.playing ? "Pause animation" : "Play animation"} title={viz.playing ? "Pause" : "Play"}>
+          {viz.playing ? <Pause size={16} /> : <Play size={16} />}
+        </button>
+        {props.onFocus && <button className="icon-btn" aria-label={props.focused ? "Show panel" : "Expand view"} title={props.focused ? "Show panel" : "Expand view"} onClick={props.onFocus}>{props.focused ? <PanelLeftOpen size={16} /> : <Maximize2 size={16} />}</button>}
+      </div>
+      <div className={`viz-bar glass ${layers ? "open" : ""}`} role="toolbar" aria-label="Visualisation layers">
         {LAYERS.map(({ key, label, icon: Icon, needsField }) => {
           const disabled = key === "animation" ? !props.animation : key === "motion" || key === "windDirection" ? !props.driving : needsField ? !field : !surface;
+
           const on = viz[key] && !disabled && (key !== "slice" || !viz.animation);
           return (
-            <div key={key} className={`layer-chip ${on ? "on" : ""} ${shownFocus === key ? "focus" : ""}`}>
-              <button className="layer-toggle" aria-pressed={on} disabled={disabled} onClick={() => toggle(key)} data-testid={`layer-${key}`} title={disabled ? key === "animation" ? "Enable Record flow animation in Run, then run again." : "Available after a run" : `Show ${label.toLowerCase()}`}>
+            <div key={key} className={`layer-chip layer-${key} ${on ? "on" : ""} ${shownFocus === key ? "focus" : ""}`}>
+              <button className="layer-toggle" aria-label={label} aria-pressed={on} disabled={disabled} onClick={() => toggle(key)} data-testid={`layer-${key}`} title={disabled ? key === "animation" ? "Enable Record flow animation in Run, then run again." : "Available after a run" : `Show ${label.toLowerCase()}`}>
                 <Icon size={16} /> <span>{label}</span>
               </button>
               {on && (
-                <button className="layer-more" aria-label={`${label} options`} onClick={() => setFocus(shownFocus === key ? null : key)}>
+                <button className="layer-more" aria-label={`${label} options`} onClick={() => { setLayers(false); setFocus(shownFocus === key ? null : key); }}>
                   <ChevronUp size={14} />
                 </button>
               )}
@@ -269,11 +292,7 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
           );
         })}
         <span className="bar-sep" />
-        <button className="icon-btn" disabled={!animated || !field} onClick={() => setViz({ playing: !viz.playing })} aria-label={viz.playing ? "Pause animation" : "Play animation"} title={viz.playing ? "Pause" : "Play"}>
-          {viz.playing ? <Pause size={16} /> : <Play size={16} />}
-        </button>
         <Slider label="Playback" min={0.25} max={2} step={0.05} value={viz.flowSpeed} display={`${viz.flowSpeed.toFixed(2)}×`} onChange={(v) => setViz({ flowSpeed: v })} />
-        {props.onFocus && <button className="icon-btn" aria-label={props.focused ? "Show panel" : "Expand view"} title={props.focused ? "Show panel" : "Expand view"} onClick={props.onFocus}>{props.focused ? <PanelLeftOpen size={16} /> : <Maximize2 size={16} />}</button>}
       </div>
     </div>
   );

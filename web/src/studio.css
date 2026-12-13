@@ -1,0 +1,212 @@
+/* Wind tunnel controls and instrumentation. */
+:root { --display: "Space Grotesk Variable", var(--font); }
+:root[data-theme=dark] {
+  --bg: #060c15;
+  --solid: #0e1826;
+  --glass: #0c1726d9;
+  --glass-strong: #0b1524ed;
+  --border: #a4caff23;
+  --border-strong: #a4caff47;
+  --field: #8bb9f310;
+  --field-hover: #9dcaff20;
+  --text: #f1f7ff;
+  --text-2: #c0cee1;
+  --muted: #91a6bf;
+  --accent: #52dcf6;
+  --accent-2: #6ae4ff;
+  --accent-soft: #37caff1e;
+  --accent-ink: #021922;
+  --series-1: #43deff;
+  --series-2: #ff9252;
+  --run-grad: linear-gradient(110deg,#73f6d2,#42cfff);
+  --shadow: 0 15px 34px #01061340, inset 0 1px 0 #ffffff05;
+}
+.topbar { background: color-mix(in srgb,var(--bg) 78%,var(--solid)); padding-inline: 24px; }
+.topbar .brand-name { font: 700 22px var(--display); letter-spacing: -.065em; }
+.topbar .brand-tag { color: var(--muted); font-weight: 500; }
+.topbar .new-sim { background: var(--field); border: 1px solid var(--border); }
+.topbar .design-name { font: 600 16px var(--display); letter-spacing: -.02em; }
+.topbar .logo { width: 34px; height: 34px; }
+.app .glass { box-shadow: var(--shadow); }
+.app .step-actions .btn.primary:not(:disabled), .app .step-actions .btn.run:not(:disabled) {
+  background: var(--run-grad); color: var(--accent-ink); font-weight: 700;
+}
+.app .chip.on, .app .drive-play, .app .segmented .on { color: var(--accent-ink); background: var(--accent); }
+.app .step-actions .btn:hover:enabled { filter: brightness(1.08); }
+.app .panel { background: var(--glass-strong); }
+.app .steps {
+  background: var(--field); border-bottom-color: var(--border);
+  padding: 8px; gap: 2px;
+}
+.app .step-head {
+  flex: 1; min-height: 40px; padding: 0 7px; border: 1px solid transparent;
+  gap: 6px; border-radius: 10px; white-space: nowrap;
+}
+.app .step-head[aria-current] {
+  color: var(--accent-2); background: var(--accent-soft);
+  border-color: color-mix(in srgb,var(--accent) 25%,transparent);
+}
+.app .step-head .step-num { background: transparent; color: inherit; width: auto; height: auto; }
+.app .step-head .step-num:has(.lucide-check) { color: var(--ok); }
+.step-body .source-name, .results-head h2, .results .card-value, .step-body .dim-value, .group-title, .step-body summary {
+  font-family: var(--display);
+}
+.step-body .source-name, .results-head h2 { font-size: 24px; font-weight: 650; letter-spacing: -.04em; }
+.step-body .dim-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.step-body .group-title, .step-body summary, .results .section-title { font-size: 15px; letter-spacing: -.025em; }
+.step-body .group { padding-top: 16px; }
+.app .step-actions { background: var(--glass-strong); }
+.app .step-actions .confirm { font-weight: 500; }
+.app .step-actions .btn { border-radius: 12px; }
+.app .drive-chip[aria-pressed=true] {
+  color: var(--accent-2); background: var(--accent-soft);
+  border-color: color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.speed-line { position: relative; }
+.speed-line .slider { gap: 16px; }
+.speed-line .slider-head { flex-direction: column; align-items: flex-start; gap: 3px; }
+.speed-line .slider-head > span { font: 650 16px var(--display); }
+.speed-line .slider-head output { color: var(--muted); font: 500 12px var(--mono); }
+.speed-line .number-field {
+  position: absolute; right: 0; top: -4px; background: none;
+  border-color: transparent; width: 48% !important; color: var(--accent-2);
+}
+.speed-line .number-field:hover, .speed-line .number-field:focus-within { background: var(--field); border-color: var(--border-strong); }
+.speed-line .number-field input { font: 600 39px/1.1 var(--display); letter-spacing: -.07em; text-align: right; padding: 2px 6px; }
+.speed-line .unit { font-weight: 600; padding-right: 3px; }
+.speed-line::after {
+  content: ""; height: 6px; display: block; opacity: .7;
+  background: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px 2.5%);
+  border-right: 1px solid var(--border-strong);
+}
+.app .presets { gap: 6px; }
+.app .presets .chip { border-radius: 9px; font-weight: 600; }
+.app .boundary-options { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+.app .boundary-checkbox { padding: 11px; gap: 8px; align-items: flex-start; font-size: 12px; }
+.app .boundary-checkbox:has(input:checked) { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.app .boundary-checkbox input { width: 16px; height: 16px; margin: 0; }
+.app .boundary-checkbox small { font-size: 11px; line-height: 1.4; }
+.app .engine-card.on, .app .quality-card.on { border-color: var(--accent-2); background: var(--accent-soft); }
+.app .results .headline .card {
+  background: linear-gradient(115deg, var(--field-hover), var(--field)); border: 1px solid var(--border); border-radius: 13px;
+}
+.app .results .headline .card.hero {
+  background: linear-gradient(130deg,var(--accent-soft),var(--field)); border: 1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+}
+.app .results .card.hero .card-value { color: var(--accent-2); }
+.app .results .card-label { color: var(--text-2); font-weight: 550; }
+.app .results .headline .card-value { font-size: 29px; font-weight: 600; letter-spacing: -.055em; }
+.app .results .actions .btn { min-height: 38px; }
+.app .analysis-open { color: var(--accent-2); }
+.app .legend { border-radius: 12px; }
+.air-readout {
+  position: absolute; left: calc(var(--panel-w) + 35px); top: calc(var(--header) + 34px);
+  display: grid; gap: 2px; pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.scene-focus .air-readout { left: 32px; }
+.air-readout span, .wind-bearing { display: flex; align-items: center; gap: 8px; }
+.air-readout span { font-size: 11px; text-transform: uppercase; color: var(--accent-2); font-weight: 650; letter-spacing: .13em; }
+.air-readout strong { font: 550 42px/1.25 var(--display); letter-spacing: -.06em; }
+.air-readout small { font-size: 16px; color: var(--text-2); letter-spacing: -.015em; }
+.wind-bearing { color: var(--text-2); font: 12px var(--mono); }
+.wind-bearing i { display: block; width: 35px; height: 1px; background: currentColor; position: relative; margin-inline: 2px; }
+.wind-bearing i::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; transform: rotate(45deg); border: solid currentColor; border-width: 1px 1px 0 0; }
+.finish-strip, .finishes { display: flex; align-items: center; }
+.finish-strip { gap: 6px; }
+.finishes { margin-right: auto; }
+.finishes button { border: none; background: none; display: grid; place-items: center; padding: 0; width: 34px; height: 36px; border-radius: 50%; }
+.finishes i {
+  display:block; width: 20px; height: 20px; border-radius: 50%;
+  box-shadow: inset 0 1px 2px #fff7, inset 0 -7px 8px #0005;
+}
+.finishes button[aria-pressed=true] i { outline: 1.5px solid var(--text); outline-offset: 3px; }
+.finishes button:hover i { transform: scale(1.12); }
+@media (min-width: 1021px) and (min-height: 541px) {
+  .app .panel {
+    inset: calc(var(--header) + 14px) auto 14px 14px;
+    width: calc(var(--panel-w) - 14px); border-radius: 19px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .app .driving-dock { bottom: 20px; }
+  .driving-preview { padding: 12px 16px; width: min(94%, 680px); border-radius: 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; }
+  .driving-controls { margin: 0; }
+  .driving-heading > div { align-items: flex-start; flex-direction: column; justify-content: center; }
+  .driving-heading > div span { font-size: 11px; }
+  .driving-heading .icon-btn { flex-shrink: 0; }
+  .driving-preview .finish-strip { grid-column: 1 / -1; grid-row: 2; justify-self: start; gap: 8px; }
+  .driving-caption { grid-column: 1/-1; grid-row: 2; justify-self: end; align-self: center; gap: 2px; margin: 0; flex-direction: column; align-items: flex-end; pointer-events: none; }
+  .driving-preview .drive-chip { padding-inline: 10px; }
+  .driving-preview .segmented button { min-width: 34px; }
+  .driving-preview .finish-strip .drive-chip { min-height: 32px; }
+  .driving-preview:not(:has(.finish-strip)) .driving-caption { flex-direction: row; gap: 12px; }
+  .app:not(.view-compare) .view-bar { top: calc(var(--header) + 18px); right: 20px; }
+}
+@media (min-width:1021px) and (max-width:1220px) and (min-height:541px) {
+  .app .driving-dock { right: 65px; bottom: 12px; }
+  .driving-preview { gap: 6px; width: 100%; padding: 9px; }
+  .driving-preview .drive-chip { padding-inline: 7px; }
+  .driving-controls { gap: 4px; }
+  .driving-caption span:last-child { display: none; }
+  .air-readout { left: calc(var(--panel-w) + 21px); }
+}
+@media (max-width:1020px), (max-height:540px) {
+  .air-readout, .driving-preview:not(.show-options) .finish-strip { display: none; }
+  .driving-preview.show-options .finish-strip { margin-top: 8px; }
+  .app .driving-preview.show-options { background: var(--solid); }
+  .app .driving-heading b { font-size: 13px; }
+  .app .driving-heading > div span { font-size: 11px; }
+  .app .driving-heading .drive-play { height: 36px; flex-shrink: 0; }
+  .app .driving-heading .icon-btn { flex-shrink: 0; }
+  .finish-strip { flex-wrap: wrap; }
+  .app .speed-line .number-field input { font-size: 34px; }
+  .step-body .source-name { font-size: 19px; }
+}
+@media (max-width:760px) {
+  .topbar { padding: 0 10px; gap: 3px; }
+  .topbar .brand-name { font-size: 18px; }
+  .topbar .logo { width: 27px; height: 27px; }
+  .topbar .design-name { font-size: 13px; }
+  .topbar .new-sim { display: none; }
+  .app .steps { padding: 7px 57px 7px 8px; }
+  .app .step-head { font-size: 12px; min-height: 40px; padding-inline: 4px; gap: 4px; }
+  .app .sheet-size { border-radius: 11px; top: 7px; height: 40px; }
+  .app .panel { background: var(--solid); border-top: 1px solid var(--border-strong); }
+  .app .step-body .group { padding-top: 12px; }
+  .app .step-body { gap: 13px; }
+  .app .steps, .app .step-actions { background: var(--field); }
+  .app .results .headline .card-value { font-size: 24px; }
+  .app .results .headline .card { padding: 8px 10px; }
+  .app .results .actions .btn { min-height: 40px; }
+}
+@media (max-width:360px), (max-height:540px) {
+  .app .step-head { gap: 3px; font-size: 11.5px; }
+  .app .step-head .step-num { width: 13px; }
+  .app .boundary-checkbox { padding: 8px; gap: 5px; }
+  .app .boundary-checkbox small { display: none; }
+  .app .step-body .group-title { font-size: 13px; }
+  .app .driving-preview .drive-chip { padding-inline: 7px; }
+  .app .finish-strip button { flex-shrink: 0; }
+  .finishes button { width: 29px; }
+  .app .results .headline .card-value { font-size: 21px; }
+}
+@media (min-width:600px) and (max-height:540px) {
+  .app .steps { padding: 3px 6px; }
+  .app .panel { border-radius: 0; }
+}
+.starter-heading h2, .starter-copy button { font-family: var(--display); }
+.starter-copy button { font-size: clamp(16px,1.6vw,22px); }
+.starter-copy .toggle { min-height: 32px; }
+.starter:nth-child(2) .starter-art { color: #ef925c; background-color: #ff90440e; }
+@media (min-width:761px) and (max-width:1060px) {
+  .tunnel-intro { padding: 36px 28px; }
+  .intro-actions .btn { font-size: 13px; padding-inline: 11px; }
+  .intro-copy p { width: 44%; }
+  .gt-view { width: 60%; }
+}
+@media (max-width:360px) {
+  .empty { padding: 10px; }
+  .tunnel-intro { padding-inline: 12px; }
+  .intro-actions .btn { font-size: 12px; gap: 4px; }
+  .intro-actions .btn svg { width: 15px; }
+  .starter-copy button { font-size: 14px; }
+}

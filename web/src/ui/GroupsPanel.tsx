@@ -64,7 +64,7 @@ export function GroupsPanel() {
     <div className="group">
       <div className="group-title">
         Parts and groups
-        <span className="muted">{groups.filter((g) => g.enabled).length} of {groups.length} groups on · {simulated} parts simulated</span>
+        <span className="muted">{simulated} parts simulated</span>
       </div>
       <ul className="group-list">
         {groups.map((g) => {

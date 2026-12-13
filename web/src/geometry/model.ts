@@ -45,11 +45,14 @@ export interface Part {
   group?: string;
   /** The part's own switch, before its group's switch is applied. */
   selfEnabled?: boolean;
+  /** Optional display-only geometry in the same file coordinates as this part. */
+  previewTrim?: { url: string; rotation: number[]; scale: number; offset: Vec3 };
 }
 
 export interface RawMesh {
   name: string;
   file: string;
+  previewTrim?: string;
   positions: Float32Array; // file coordinates
 }
 
@@ -214,11 +217,11 @@ function looksLikeWheel(name: string, low: Vec3, high: Vec3, carLow: Vec3, carHi
 export function buildParts(raw: (RawMesh & { base: boolean })[], opts: ImportOptions, previous: Part[] = []): Part[] {
   const m = orientation(opts.forward, opts.up);
   const s = UNIT_SCALE[opts.units];
-  const pieces: { name: string; file: string; base: boolean; positions: Float32Array }[] = [];
+  const pieces: (RawMesh & { base: boolean })[] = [];
   for (const r of raw) {
     const rotated = transformSoup(r.positions, m, s);
     const comps = opts.split ? splitComponents(rotated) : [rotated];
-    comps.forEach((c, i) => pieces.push({ name: comps.length > 1 ? `${r.name} ${i + 1}` : r.name, file: r.file, base: r.base, positions: c }));
+    comps.forEach((c, i) => pieces.push({ ...r, name: comps.length > 1 ? `${r.name} ${i + 1}` : r.name, positions: c }));
   }
   // Too many fragments: keep the largest as parts, merge the rest into one body part per file.
   if (pieces.length > LIMITS.parts) {
@@ -256,6 +259,7 @@ export function buildParts(raw: (RawMesh & { base: boolean })[], opts: ImportOpt
       positions,
       wheel: wheelish ? { center, radius: Math.max(0.01, (b.high[2] - b.low[2]) / 2) } : null,
       base: p.base,
+      ...(p.previewTrim ? { previewTrim: { url: p.previewTrim, rotation: m, scale: s, offset } } : {}),
     };
   });
 }
