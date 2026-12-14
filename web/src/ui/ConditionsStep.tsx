@@ -1,7 +1,7 @@
 // Step 2: driving conditions and the simulation box.
 
-import { useMemo, useRef } from "react";
-import { Box, Wand2 } from "lucide-react";
+import { useMemo } from "react";
+import { ArrowRight, Box, Wand2 } from "lucide-react";
 import { axleError, detectedAxles, resolvedAxles, suggestAxles } from "../solver/aero";
 import { toSolverParts } from "../store/geometry";
 import { domainFor, validateDomain } from "../solver/domain";
@@ -13,90 +13,6 @@ import { Badge, Checkbox, Field, NumberField, Segmented, Slider } from "./contro
 import { fmt } from "./format";
 import { VehicleWeightFields } from "./VehicleWeightFields";
 import { weightInputError } from "../solver/tyreLoads";
-
-const MIN = 5, MAX = 300;
-const A0 = -135, A1 = 135;
-
-function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-}
-
-function arc(cx: number, cy: number, r: number, d0: number, d1: number): string {
-  const [x0, y0] = polar(cx, cy, r, d0), [x1, y1] = polar(cx, cy, r, d1);
-  return `M${x0},${y0} A${r},${r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${x1},${y1}`;
-}
-
-/** Big draggable speed dial (keyboard: arrows ±1, shift or page keys ±10). */
-function SpeedDial({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const dragging = useRef(false);
-  const t = (value - MIN) / (MAX - MIN);
-  const ang = A0 + t * (A1 - A0);
-  const set = (e: React.PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height * (100 / 180));
-    let deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
-    if (deg > 180) deg -= 360;
-    deg = Math.min(A1, Math.max(A0, deg));
-    onChange(Math.round(MIN + ((deg - A0) / (A1 - A0)) * (MAX - MIN)));
-  };
-  const key = (e: React.KeyboardEvent) => {
-    const big = e.shiftKey || e.key.startsWith("Page");
-    const d = { ArrowUp: 1, ArrowRight: 1, PageUp: 10, ArrowDown: -1, ArrowLeft: -1, PageDown: -10 }[e.key];
-    if (d !== undefined) onChange(Math.min(MAX, Math.max(MIN, value + d * (big && Math.abs(d) === 1 ? 10 : 1))));
-    else if (e.key === "Home") onChange(MIN);
-    else if (e.key === "End") onChange(MAX);
-    else return;
-    e.preventDefault();
-  };
-  const [kx, ky] = polar(100, 100, 78, ang);
-  return (
-    <svg
-      ref={ref}
-      className="speed-dial"
-      viewBox="0 0 200 180"
-      role="slider"
-      tabIndex={0}
-      aria-label="Wind speed"
-      aria-valuemin={MIN}
-      aria-valuemax={MAX}
-      aria-valuenow={value}
-      aria-valuetext={`${value} km/h`}
-      onKeyDown={key}
-      onPointerDown={(e) => {
-        dragging.current = true;
-        (e.currentTarget as Element).setPointerCapture(e.pointerId);
-        set(e);
-      }}
-      onPointerMove={(e) => dragging.current && set(e)}
-      onPointerUp={() => (dragging.current = false)}
-    >
-      <defs>
-        <linearGradient id="dial-grad" x1="0" x2="1">
-          <stop offset="0" stopColor="var(--accent-2)" />
-          <stop offset="1" stopColor="var(--accent)" />
-        </linearGradient>
-      </defs>
-      <path className="dial-track" d={arc(100, 100, 78, A0, A1)} />
-      <path className="dial-fill" d={arc(100, 100, 78, A0, Math.max(A0 + 0.5, ang))} stroke="url(#dial-grad)" />
-      {[5, 50, 100, 150, 200, 250, 300].map((v) => {
-        const a = A0 + ((v - MIN) / (MAX - MIN)) * (A1 - A0);
-        const [x0, y0] = polar(100, 100, 92, a), [x1, y1] = polar(100, 100, 97, a);
-        const [tx, ty] = polar(100, 100, 62, a);
-        return (
-          <g key={v}>
-            <line className="dial-tick" x1={x0} y1={y0} x2={x1} y2={y1} />
-            {v % 100 === 0 || v === 5 ? <text className="dial-label" x={tx} y={ty + 3} textAnchor="middle">{v}</text> : null}
-          </g>
-        );
-      })}
-      <circle className="dial-knob" cx={kx} cy={ky} r={9} />
-      <text className="dial-value" x={100} y={108} textAnchor="middle">{value}</text>
-      <text className="dial-unit" x={100} y={128} textAnchor="middle">km/h · {(value / 3.6).toFixed(1)} m/s</text>
-    </svg>
-  );
-}
 
 function YawPreview({ yaw }: { yaw: number }) {
   const a = (yaw * Math.PI) / 180;
@@ -146,13 +62,16 @@ export function ConditionsStep() {
   const axleProblem = axleError(axles,low,high);
 
   return (
+    <>
     <div className="step-body">
       <div className="speed-block">
-        <span className="field-label">Wind speed</span>
-        <SpeedDial value={Math.round(s.speed_kmh)} onChange={(v) => setSettings({ speed_kmh: v })} />
+        <div className="speed-line">
+          <Slider label="Wind speed" min={5} max={300} value={s.speed_kmh} display={`${(s.speed_kmh / 3.6).toFixed(1)} m/s`} onChange={speed_kmh => setSettings({ speed_kmh })} />
+          <NumberField label="Speed in km/h" unit="km/h" min={5} max={300} width={110} value={s.speed_kmh} onChange={speed_kmh => setSettings({ speed_kmh })} />
+        </div>
         <div className="presets" role="group" aria-label="Speed presets">
           {[50, 100, 130, 200, 250].map((v) => (
-            <button key={v} className={`chip ${Math.round(s.speed_kmh) === v ? "on" : ""}`} onClick={() => setSettings({ speed_kmh: v })}>
+            <button key={v} aria-pressed={Math.round(s.speed_kmh) === v} className={`chip ${Math.round(s.speed_kmh) === v ? "on" : ""}`} onClick={() => setSettings({ speed_kmh: v })}>
               {v}
             </button>
           ))}
@@ -172,10 +91,10 @@ export function ConditionsStep() {
           <Badge kind="neutral">{s.moving_ground && s.wheels ? "Rolling road" : !s.moving_ground && !s.wheels ? "Static wind tunnel" : "Custom motion"}</Badge>
         </div>
         <div className="boundary-options" role="group" aria-label="Road and wheel motion">
-          <Checkbox checked={s.moving_ground} onChange={(v) => setSettings({ moving_ground: v })} label="Moving road" hint="Road surface moves at the selected speed. Uncheck for a fixed road." />
-          <Checkbox checked={s.wheels} onChange={(v) => setSettings({ wheels: v })} label="Rotating wheels" hint="Parts marked Wheel turn at the selected speed. Uncheck to hold them still." />
+          <Checkbox checked={s.moving_ground} onChange={(v) => setSettings({ moving_ground: v })} label="Moving road" hint="Match road speed to wind speed." />
+          <Checkbox checked={s.wheels} onChange={(v) => setSettings({ wheels: v })} label="Rotating wheels" hint="Spin the parts marked as wheels." />
         </div>
-        <small className="field-hint" role="status">{!s.moving_ground && !s.wheels ? "Road and wheels stay fixed. Air still flows at the selected wind speed." : "These settings apply to the preview and to both simulation engines. Airflow stays on."}</small>
+        <small className="field-hint" role="status">{!s.moving_ground && !s.wheels ? "Road and wheels stay fixed. Air still flows at the selected wind speed." : "Applies to the preview and simulation."}</small>
       </div>
 
       <div className="group">
@@ -194,13 +113,13 @@ export function ConditionsStep() {
         </Field>
       </div>
 
-      <div className="group">
-        <div className="group-title">
-          <span>Simulation box</span>
+      <details className="group" open={!!box}>
+        <summary>
+          Simulation box
           <Badge kind={blockage > 0.05 ? "warn" : "ok"} title="Reference area divided by the tunnel cross-section">
             Blockage {(blockage * 100).toFixed(1)} %
           </Badge>
-        </div>
+        </summary>
         <Segmented<"auto" | "custom">
           label="Simulation box"
           value={box ? "custom" : "auto"}
@@ -226,7 +145,7 @@ export function ConditionsStep() {
         <small className="field-hint">
           Box {fmt(domain[1] - domain[0], 1)} × {fmt(domain[3] - domain[2], 1)} × {fmt(domain[5], 1)} m. The road is always at Z = 0.
         </small>
-      </div>
+      </details>
 
       <div className="group" data-testid="axle-setup">
         <div className="group-title"><span>Aerodynamic balance</span><Badge kind={axleProblem ? "neutral" : "ok"}>{axleProblem ? "Axles needed" : `${fmt(axles!.rearX-axles!.frontX,3)} m wheelbase`}</Badge></div>
@@ -249,9 +168,12 @@ export function ConditionsStep() {
         <small className="field-hint">You can also enter these values on a saved result without rerunning CFD.</small>
       </div>
 
+    </div>
+    <div className="step-actions">
       <button className="btn primary block" disabled={!!boxError || !!weightInputError(s)} onClick={() => goStep("run")}>
-        Continue to run
+        Continue to run <ArrowRight size={17} />
       </button>
     </div>
+    </>
   );
 }

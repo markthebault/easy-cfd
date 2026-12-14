@@ -55,7 +55,14 @@ export function previewSmokePaths(parts: Float32Array[], yaw = 0): Float32Array[
       for (let j = 0; j < STATIONS; j++) envelope = Math.max(envelope, direction * raw[j * 3 + coordinate] - Math.abs(raw[i * 3] - raw[j * 3]) * 0.8);
       path[i * 3 + coordinate] = direction * envelope;
     }
-    return path;
+    // A smooth outer envelope avoids kinks in the illuminated filaments.
+    const soft = path.slice();
+    for (let i = 4; i < STATIONS - 4; i++) {
+      let sum = 0;
+      for (let k = -4; k <= 4; k++) sum += path[(i+k)*3 + coordinate] * (5-Math.abs(k));
+      soft[i*3+coordinate] = sum / 25;
+    }
+    return soft;
   });
 }
 
@@ -98,6 +105,79 @@ export class ShapeSmokePreview {
       }`,
     transparent: true, depthWrite: false,
   });
+  // One batched mesh for all filaments. Screen-space widths keep them readable
+  // on a phone without increasing the number of segments when zooming.
+  private ribbons = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
+    uniforms: this.material.uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 tangentPoint;
+      attribute vec4 strand;
+      varying vec4 vLine;
+      uniform float uViewportHeight;
+      void main() {
+        vec4 a = modelViewMatrix * vec4(position,1.);
+        vec4 b = modelViewMatrix * vec4(tangentPoint,1.);
+        vec2 d = normalize(b.xy*a.z - a.xy*b.z + vec2(.0000001));
+        a.xy += vec2(-d.y,d.x) * strand.x * (-a.z) * 7. / (projectionMatrix[1][1]*uViewportHeight);
+        gl_Position = projectionMatrix * a;
+        vLine = strand;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uDistance, uLength;
+      uniform vec3 uColor;
+      varying vec4 vLine;
+      void main(){
+        float t = vLine.y;
+        float phase = fract(3.*(t-uDistance/uLength)+vLine.z);
+        float pulse = exp(-pow(abs(phase-.51)*9.,2.));
+        float a = abs(vLine.x);
+        float fade = smoothstep(.01,.19,t)*(1.-smoothstep(.73,.97,t));
+        float core = (1.-smoothstep(.045,.26,a));
+        float halo = .22*exp(-a*3.)*(1.-a);
+        float night=step(.51,uColor.g);
+        vec3 col=mix(uColor,vec3(.016,.14,1.),night*vLine.w*.92);
+        col += night * (core*pulse) * vec3(.43,.64,.65);
+        gl_FragColor=vec4(col, (core+halo)*fade*(.41+.58*pulse)*(.62+.38*vLine.z));
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+  }));
+
+  private trace(paths: Float32Array[], length: number) {
+    const xyz: number[] = [], tangent: number[] = [], strand: number[] = [], index: number[] = [];
+    paths.forEach((path, lane) => {
+      const side = lane >= 3;
+      for (let j = 0; j < 11; j++) {
+        const seed = ((lane*11+j)*.618034)%1, start = xyz.length / 3;
+        const curve: number[] = [];
+        for (let i = 0; i < STATIONS; i++) {
+          const t = i/(STATIONS-1);
+          const wake = Math.max(0, t-.57);
+          const ripple = Math.sin(t*35 + j*.38+lane)*wake*.022;
+          const dy = side ? (lane===3?-1:1)*j*.0015 : (j-5)*.003;
+          const dz = side ? (j-5)*.0053 : j*.0048;
+          curve.push(path[3*i], path[3*i+1]+length*(dy+ripple*.46),
+            path[3*i+2]+length*(dz+ripple+(side ? 0 : .0013*Math.sin(t*18+j*.28))));
+        }
+        for (let i = 0; i < STATIONS; i++) {
+          const k = 3*i, next = i===STATIONS-1?k-3:k+3;
+          for (const sign of [-1,1]) {
+            xyz.push(curve[k],curve[k+1],curve[k+2]);
+            tangent.push(curve[next],curve[next+1],curve[next+2]);
+            strand.push(i===STATIONS-1?-sign:sign,i/(STATIONS-1),seed,j/10);
+          }
+          const a = start+2*i;
+          if(i) index.push(a-2,a-1,a,a,a-1,a+1);
+        }
+      }
+    });
+    this.ribbons.geometry.dispose();
+    const g = this.ribbons.geometry = new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
+    g.setAttribute("tangentPoint",new THREE.Float32BufferAttribute(tangent,3));
+    g.setAttribute("strand",new THREE.Float32BufferAttribute(strand,4));
+    g.setIndex(index);
+  }
   private parts: Float32Array[] = [];
   private texture: THREE.DataTexture | null = null;
   constructor() {
@@ -111,7 +191,8 @@ export class ShapeSmokePreview {
     const points = new THREE.Points(geometry, this.material);
     points.frustumCulled = false;
     points.renderOrder = 3;
-    this.group.add(points);
+    this.ribbons.renderOrder = 4;
+    this.group.add(points, this.ribbons);
   }
   setGeometry(parts: Float32Array[]) {
     if (parts.length === this.parts.length && parts.every((p, i) => p === this.parts[i])) return;
@@ -135,12 +216,14 @@ export class ShapeSmokePreview {
     this.texture.needsUpdate = true;
     this.material.uniforms.uPaths.value = this.texture;
     const L = paths[0][(STATIONS - 1) * 3] - paths[0][0];
+    this.trace(paths, L);
     this.material.uniforms.uLength.value = L;
-    this.material.uniforms.uSize.value = L * 0.035;
+    this.material.uniforms.uSize.value = L * 0.012;
   }
   dispose() {
     this.texture?.dispose();
     for (const p of this.group.children as THREE.Points[]) p.geometry.dispose();
     this.material.dispose();
+    this.ribbons.material.dispose();
   }
 }

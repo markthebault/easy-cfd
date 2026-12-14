@@ -3,21 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Check, ChevronDown, CircleHelp, FolderOpen, Monitor, Moon, Plus, Replace, Sun, Waves } from "lucide-react";
 import { useStore } from "../store/store";
-import { app, importFiles, renameCurrent, setTheme, type ThemePref } from "../store/app";
+import { app, importFiles, newDesign, renameCurrent, setTheme, setViz, type ThemePref } from "../store/app";
 import type { ViewName } from "../viz/helpers";
 import { stages } from "./StageView";
 
 export function Logo() {
   return (
     <svg className="logo" viewBox="0 0 32 32" aria-hidden>
-      <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7cc4ff" />
-          <stop offset="1" stopColor="#2a78d6" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#logo-g)" />
-      <path d="M6 12.5c5-3 9 3 14 0s4.5-2 6-2M6 17c5-3 9 3 14 0s4.5-2 6-2M6 21.5c5-3 9 3 14 0" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <path d="M1 22C12 22 12 7 22 7H32L28 12H22C15 12 14 26 4 26H0Z" fill="var(--accent-2)" />
+      <path d="M9 29C19 27 17 15 24 15H31L27 20H24C20 20 20 29 9 29Z" fill="var(--accent)"/>
+      <path d="M1 18C7 17 10 5 17 4H7L3 9H8Z" fill="var(--text)" />
     </svg>
   );
 }
@@ -31,6 +26,7 @@ const THEMES: { value: ThemePref; icon: typeof Sun; label: string }[] = [
 export function WorkspaceMenu({ mode, onChange }: { mode: "2d" | "3d"; onChange?: (mode: "2d" | "3d") => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const canStart = useStore(app, s => !s.busy && (!!s.design || !!s.run) && s.view !== "compare");
   const running = useStore(app, s => s.view === "live");
   useEffect(() => {
     if (!open) return;
@@ -41,9 +37,12 @@ export function WorkspaceMenu({ mode, onChange }: { mode: "2d" | "3d"; onChange?
   }, [open]);
   return <div className="workspace-switch" ref={root}>
     <button className="brand workspace-trigger" aria-label="Choose workspace" aria-expanded={open} aria-haspopup="menu" disabled={running} title={running ? "Wait for the current 3D run to finish before switching workspaces." : "Choose workspace"} onClick={() => setOpen(o => !o)}>
-      <Logo /><span className="brand-name">EasyCFD</span><span className="brand-tag">{mode === "2d" ? "2D profiles" : "wind tunnel"}</span><ChevronDown size={15} />
+      <Logo /><span className="brand-name">EasyCFD</span><span className="brand-tag">{mode === "2d" ? "2D profiles" : "3D wind tunnel"}</span><ChevronDown size={15} />
     </button>
     {open && <div className="workspace-options glass" role="menu" aria-label="Workspaces">
+      {mode === "3d" && canStart && <button role="menuitem" onClick={() => { setOpen(false); newDesign(); }}>
+        <Plus size={19}/><span><b>New simulation</b><small>Import a model or try a sample</small></span>
+      </button>}
       {(["3d", "2d"] as const).map(m => <button key={m} role="menuitemradio" aria-checked={mode === m} onClick={() => { setOpen(false); onChange?.(m); }}>
         {m === "3d" ? <Box size={19} /> : <Waves size={19} />}<span><b>{m === "3d" ? "3D wind tunnel" : "2D profiles"}</b><small>{m === "3d" ? "Import and analyse a model" : "Draw a shape. Explore the flow."}</small></span>{mode === m && <Check size={15} />}
       </button>)}
@@ -66,16 +65,20 @@ export function TopBar({ onWorkspaceChange }: { onWorkspaceChange?: (mode: "2d" 
       <WorkspaceMenu mode="3d" onChange={onWorkspaceChange} />
       {title && view === "setup" && (
         <input
-          className="design-name"
+          size={Math.max(9, name.length + 1)} className="design-name"
           value={name}
           aria-label="Design name"
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => renameCurrent(name)}
+          onBlur={() => { renameCurrent(name); setName(name.trim() || design?.name || ""); }}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         />
       )}
       <div className="spacer" />
-      <button className="btn ghost sm" onClick={() => app.set({ library: true })} data-testid="open-library">
+      {design && (view === "setup" || view === "results") &&
+        <button className="btn ghost sm new-sim" aria-label="New simulation" title="New simulation" onClick={newDesign}>
+          <Plus size={16}/> <span>New</span>
+        </button>}
+      <button className="btn ghost sm" aria-label="Designs & runs" onClick={() => app.set({ library: true })} data-testid="open-library">
         <FolderOpen size={16} /> <span className="hide-sm">Designs &amp; runs</span>
       </button>
       <button className="icon-btn" aria-label="Help" title="Help" onClick={() => app.set({ help: "guide" })}>
@@ -100,7 +103,7 @@ export function ViewBar({ ids = ["main"] }: { ids?: string[] }) {
   return (
     <div className="view-bar glass" role="toolbar" aria-label="Camera views">
       {VIEWS.map(({ v, label }) => (
-        <button key={v} onClick={() => ids.forEach((id) => stages[id]?.setView(v))} title={`${label} view`}>
+        <button key={v} onClick={() => { if (app.get().viz.orbit) setViz({orbit:false}); ids.forEach((id) => stages[id]?.setView(v)); }} title={`${label} view`}>
           {label}
         </button>
       ))}

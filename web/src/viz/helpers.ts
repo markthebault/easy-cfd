@@ -93,21 +93,26 @@ export function road(): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
         float major = 1.0 - min(min(d2.x, d2.y), 1.0);
         float r = length(vWorld.xy) / uFade;
         float fade = 1.0 - smoothstep(0.35, 1.0, r);
-        vec3 col = mix(uColor, uLine, max(line * 0.55, major) * fade);
+        float night = 1.0-step(.3, uColor.r);
+        float y = abs(vWorld.y - uRoadCenter);
+        vec2 uv = vec2(vWorld.x/uCarLength, y/uRoadWidth);
+        float pool = exp(-dot(uv, uv)*1.5);
+        vec3 col = mix(uColor, uLine, max(line * .24, major * .48) * fade);
+        col += night * vec3(.022,.058,.103)*pool;
         if (uDriving) {
-          float y = abs(vWorld.y - uRoadCenter);
-          float belt = 1.0 - smoothstep(uRoadWidth * 0.49, uRoadWidth * 0.51, y);
-          float x = vWorld.x - uDistance;
-          vec2 cell = floor(vec2(x, vWorld.y) * 95.0);
-          float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-          vec3 asphalt = vec3(0.075 + 0.018 * grain);
-          float edge = 1.0 - smoothstep(uCarLength * 0.004, uCarLength * 0.008, abs(y - uRoadWidth * 0.45));
-          float dash = step(0.54, fract(x / (uCarLength * 0.36)));
-          float mark = 1.0 - smoothstep(uCarLength * 0.004, uCarLength * 0.008, abs(y - uRoadWidth * 0.38));
-          asphalt = mix(asphalt, vec3(0.3, 0.5, 0.6), edge * 0.65);
-          asphalt = mix(asphalt, vec3(0.57, 0.65, 0.69), mark * dash * 0.8);
-          col = mix(col, asphalt, belt * fade);
+          float x = (vWorld.x - uDistance)/uCarLength;
+          float edge = abs(uv.y-.435);
+          float rail = 1.-smoothstep(.0008,.0018+fwidth(uv.y),edge);
+          float tick = 1.-smoothstep(.0008,.0018+fwidth(x),abs(fract(x*16.)-.5)/16.);
+          float scale = (1.-smoothstep(.006,.009,abs(uv.y-.455))) * tick;
+          float dash = 1.-smoothstep(.012,.049,abs(fract(x*2.)-.5));
+          vec3 beam = mix(vec3(.015,.23,.49),vec3(.02,.61,1.),night);
+          col = mix(col,beam, (rail*(.38+.58*dash)+scale*.45)*fade);
+          col += night * beam * exp(-edge*60.) * (.045+.13*dash);
         }
+        // Soft contact under the car complements the dynamic shadow.
+        float contact = exp(-pow(abs(uv.x)*2.21,4.)-pow(uv.y*3.86,4.));
+        col *= 1.-contact * (.28+night*.61);
         gl_FragColor = vec4(col, fade * uVisibility);
         #include <colorspace_fragment>
       }`,

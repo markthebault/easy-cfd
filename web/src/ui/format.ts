@@ -1,3 +1,10 @@
+import type { SourceRef } from "../store/types";
+
+export function sampleLabel(source: Extract<SourceRef, {kind: "sample"}>) {
+  if (source.model === "gt4rs") return "718 GT4 RS";
+  return source.model === "gt" ? "Aero GT" : "Built-in sample car";
+}
+
 // Number and text formatting shared by the panels.
 
 import type { GeometrySummary } from "../store/types";

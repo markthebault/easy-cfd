@@ -25,26 +25,25 @@ export function RunStep() {
   const mediumLevel=openfoam && !fineFlow && (!s.profile || s.profile === "regular") && s.quality === "medium";
   const limitCeiling=!openfoam ? browserPreset.seconds : mediumLevel ? 1200 : fineFlow || s.profile === "advanced2" ? 43200 : s.profile === "advanced1" ? 10800 : s.flow_animation ? 600 : 300;
   const timeLimit=Math.min(s.max_seconds ?? limitCeiling,limitCeiling);
-  return <div className="step-body">
+  return <>
+  <div className="step-body">
+    <div className="group-title">Solver engine</div>
     <div className="engine-grid" role="radiogroup" aria-label="Solver engine">
       <button role="radio" aria-checked={!openfoam} className={`engine-card ${!openfoam?"on":""}`} data-testid="engine-wasm"
         onClick={()=>setSettings({engine:"wasm",quality:"fast",profile:"basic",max_seconds:300,flow_animation:false,flow_detail:"standard"})}>
-        <span className="q-label"><Zap size={15}/> OpenFOAM · Browser</span>
-        <span className="q-blurb">On this device</span><span className="q-meta">Quick airflow · no server needed</span>
+        <span className="q-label"><Zap size={15}/> Browser</span>
+        <span className="q-blurb">On this device</span><span className="q-meta">OpenFOAM WebAssembly</span>
       </button>
       <button role="radio" aria-checked={openfoam} className={`engine-card ${openfoam?"on":""}`} disabled={!serverReady}
         aria-describedby={!serverReady?"openfoam-availability":undefined} data-testid="engine-openfoam"
         onClick={()=>setSettings({engine:"openfoam",profile:"regular",quality:"medium",max_seconds:1200,flow_detail:"standard"})}>
-        <span className="q-label"><Server size={15}/> OpenFOAM · Server</span>
+        <span className="q-label"><Server size={15}/> Server</span>
         <span className="q-blurb">{getRemoteConnection()?"On your remote server":OPENFOAM_ENABLED?"On your native server":"Connect your server"}</span>
         <span className="q-meta">Advanced analysis and recordings</span>
       </button>
     </div>
-    {!serverReady && <p id="openfoam-availability" className="field-hint" data-testid="openfoam-availability">
-      {!backendAvailable()?OPENFOAM_COMING_SOON:server.status === "checking"?"Connecting to the OpenFOAM server…":server.error || server.info?.message || "Connect a remote OpenFOAM server or start the native server with just run-openfoam."}
-    </p>}
-    <OpenFoamConnection/>
     {openfoam?<OpenFoamLevels settings={s}/>:<>
+      <div className="group-title">Simulation quality</div>
       <div className="quality-grid browser" role="radiogroup" aria-label="Quality">
         {(Object.keys(WASM_PRESETS) as WasmQuality[]).map(q=>{const p=WASM_PRESETS[q];return <button key={q} role="radio" aria-checked={s.quality === q}
           className={`quality-card ${s.quality === q?"on":""}`} data-testid={`wasm-quality-${q}`}
@@ -53,8 +52,12 @@ export function RunStep() {
           <span className="q-meta">{p.iterations} iterations · up to {fmtCells(p.maxCells)} cells</span>
         </button>})}
       </div>
-      <p className="field-hint">Computes the car mesh, pressure, velocity and forces in this browser. Detailed can take tens of minutes; use a connected server for advanced design comparisons.</p>
+      <p className="field-hint">Detailed can take tens of minutes. For a first check, choose Quick.</p>
     </>}
+    {!serverReady && <p id="openfoam-availability" className="field-hint" data-testid="openfoam-availability">
+      {!backendAvailable()?OPENFOAM_COMING_SOON:server.status === "checking"?"Connecting to the OpenFOAM server…":server.error || server.info?.message || "Connect a remote OpenFOAM server or start the native server with just run-openfoam."}
+    </p>}
+    <OpenFoamConnection/>
     {openfoam && s.profile?.startsWith("advanced") && <div className="group">
       <span className="field-label">Local refinement</span>
       {groups.filter(g=>g.enabled).map(g=>{const selected=s.refine_groups ?? groups.filter(x=>x.enabled && x.id !== "g:body").map(x=>x.id);
@@ -86,7 +89,7 @@ export function RunStep() {
       {s.flow_animation && <p className="field-hint">Whole-job limit including recording: {fmtDuration(timeLimit)}. Stop is available throughout the run.</p>}
     </div>}
     {fineFlow && <p className="field-hint">Detailed wake mesh · up to 2 million cells · 6 GiB. Fine cells surround the car and continue into its wake.</p>}
-    {!openfoam && <p className="field-hint">Steady airflow, pressure views and animated particles are included. Recording a changing physical-time wake requires the server engine.</p>}
+    {!openfoam && <p className="field-hint">For time-dependent recordings, use a connected server.</p>}
     {openfoam?<OpenFoamSummary quality={s.quality} info={server.info}/>:<div className={`engine-status ${wasmReady?"ready":"unavailable"}`}>
       <Cpu size={15}/><span>{wasmReady?"OpenFOAM WebAssembly · runs locally in this tab":"WebAssembly and browser workers are required."}</span>
     </div>}
@@ -94,13 +97,20 @@ export function RunStep() {
       {serverReady?<><Server size={15}/><span>OpenFOAM server · {server.info?.cpus ?? "?"} CPUs · {fmt(server.info?.memory_gb ?? 0,1)} GB memory</span></>:<><TriangleAlert size={15}/><span>The OpenFOAM server is not ready.</span></>}
     </div>}
     {weightError && <p className="inline-error" role="alert">{weightError} Edit the weight inputs in Conditions.</p>}
+  </div>
+  <div className="step-actions">
+    <div className="run-recap">
+      <b>{!openfoam && `${browserPreset.label} · `}{s.speed_kmh} km/h · {s.yaw_deg}° yaw</b>
+      <span data-testid="run-boundaries">{boundaryLine(s)}</span>
+    </div>
     <button className="btn run block" disabled={blocked || !!weightError || (openfoam?!serverReady:!wasmReady)} onClick={()=>startRun()} data-testid="run">
       <Play size={20} fill="currentColor"/> {openfoam?"Run on OpenFOAM server":"Run browser OpenFOAM"}
     </button>
-    <p className="small center" data-testid="run-boundaries">{boundaryLine(s)}</p>
+
     {blocked && <small className="field-hint center">Finish the car step and tick the check box first.</small>}
-    {!blocked && <small className="field-hint center">{openfoam?"The run continues on the server if you close this tab; reopen it from the run list.":"Keep this tab open until the run finishes. Results are saved on this device."}</small>}
-  </div>;
+    {!blocked && <small className="field-hint center">{openfoam?"The run continues on the server if you close this tab; reopen it from the run list.":"Keep this tab open. Results save on this device."}</small>}
+  </div>
+  </>;
 }
 
 const OF_LEVELS = [

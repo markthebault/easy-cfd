@@ -12,6 +12,8 @@ test("browser presets include Detailed and use their own whole-job limits", asyn
   await page.getByTestId("try-sample").click();
   await page.getByText("I checked size, orientation, wheels and clearance.").click();
   await page.getByRole("button", { name: "Continue to conditions" }).click();
+  await expect(page.getByRole("button", { name: "Continue to run" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/desktop-conditions.png" });
   await page.getByRole("button", { name: "Continue to run" }).click();
   await expect(page.getByRole("radiogroup", { name: "Quality", exact: true }).getByRole("radio")).toHaveCount(3);
   await expect(page.getByTestId("wasm-quality-precise")).toContainText("1000 iterations · up to 600 k cells");
@@ -151,6 +153,11 @@ test("sample car, short run, results, layers, reopen after reload", async ({ pag
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Explore airflow" })).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
+  const layers = page.getByRole("button", { name: "Visualisation layers" });
+  await layers.click();
+  await expect(page.getByTestId("layer-streamlines")).toBeInViewport();
+  await layers.click();
+  await expect(page.getByTestId("layer-streamlines")).toBeHidden();
   await page.getByRole("button", { name: "Explore airflow" }).click();
   await expect(page.getByTestId("analysis-clouds")).toBeVisible();
   await page.getByTestId("analysis-overview").click();

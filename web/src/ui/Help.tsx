@@ -8,7 +8,7 @@ import { app } from "../store/app";
 function Guide() {
   return (
     <div className="help-body">
-      <p>Three steps: <b>Car</b>, <b>Conditions</b>, <b>Run</b>. Drop files anywhere on the page to import them. Everything runs in this tab; nothing is uploaded.</p>
+      <p>Three steps: <b>Car</b>, <b>Conditions</b>, <b>Run</b>. Drop files anywhere on the page to import them. Browser runs keep files on this device. Server runs send the model to your connected backend.</p>
       <h3>Preparing a car in Blender</h3>
       <ol className="guide">
         <li>

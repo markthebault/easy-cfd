@@ -21,11 +21,18 @@ import { pressureCloudGeometry, pressureCloudMaterial, pressureCoefficients } fr
 import { drivingVelocity, MOTION_TIME_SCALE, rollingAngle, type DrivingConditions } from "./driving";
 import { ShapeSmokePreview } from "./previewSmoke";
 import type { Axles } from "../solver/types";
+import { GT4RS_FILE } from "../geometry/gt4rs";
+import type { Part } from "../geometry/model";
+import { studioFinish, studioTrim } from "./studio";
 import { wheelCenterOfMass } from "../geometry/centroid";
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 export interface StagePart {
+  gt?: boolean;
+  file?: string;
+  name?: string;
+  previewTrim?: Part["previewTrim"];
   id: string;
   role: "body" | "wheel";
   enabled: boolean;
@@ -39,6 +46,9 @@ export interface StagePart {
 }
 
 export interface VizSettings {
+  finish?: string;
+  meshView?: boolean;
+  orbit?: boolean;
   surface: boolean;
   friction?: boolean;
   frictionUnit?: "Pa" | "Cf";
@@ -168,7 +178,7 @@ export class Stage {
   /** Screen area covered by panels (CSS px); the camera centre shifts to the free area. */
   private insets = { left: 0, bottom: 0, top: 0 };
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, private readonly previewOnly = false) {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(this.maxRatio);
@@ -183,7 +193,7 @@ export class Stage {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.9;
+    this.scene.environmentIntensity = 0.75;
     pmrem.dispose();
 
     this.sun.position.set(-3, -4, 10);
@@ -217,15 +227,22 @@ export class Stage {
       if (!this.syncing) this.onCamera?.(this.cameraState());
     });
 
-    try {
-      this.smoke = new Particles(this.renderer, { size: SMOKE_SIZE, mode: 0 });
-      this.tracers = new Particles(this.renderer, { size: TRACER_SIZE, mode: 1 });
-      this.tracers.setLife(2.2);
-      this.tracers.uniforms.uMono.value = true;
-      this.tracers.uniforms.uTrail.value = 0.35;
-      this.scene.add(this.smoke.mesh, this.tracers.mesh);
-    } catch (e) {
-      this.particleError = e instanceof Error ? e.message : String(e);
+    if (previewOnly) {
+      this.controls.enablePan = false;
+      this.controls.enableZoom = false;
+      this.controls.minPolarAngle = Math.PI * .08;
+      this.controls.maxPolarAngle = Math.PI * .495;
+    } else {
+      try {
+        this.smoke = new Particles(this.renderer, { size: SMOKE_SIZE, mode: 0 });
+        this.tracers = new Particles(this.renderer, { size: TRACER_SIZE, mode: 1 });
+        this.tracers.setLife(2.2);
+        this.tracers.uniforms.uMono.value = true;
+        this.tracers.uniforms.uTrail.value = 0.35;
+        this.scene.add(this.smoke.mesh, this.tracers.mesh);
+      } catch (e) {
+        this.particleError = e instanceof Error ? e.message : String(e);
+      }
     }
 
     this.setTheme(true);
@@ -256,9 +273,11 @@ export class Stage {
     const ctx = c.getContext("2d")!;
     const g = ctx.createLinearGradient(0, 0, 0, 256);
     if (dark) {
-      g.addColorStop(0, "#1a1f29");
-      g.addColorStop(0.55, "#10131a");
-      g.addColorStop(1, "#0b0d11");
+      g.addColorStop(0, "#040912");
+      g.addColorStop(.21, "#0b192e");
+      g.addColorStop(.45, "#1d3b55");
+      g.addColorStop(.7, "#0a1929");
+      g.addColorStop(1, "#04080f");
     } else {
       g.addColorStop(0, "#f5f7fa");
       g.addColorStop(0.55, "#e9edf2");
@@ -272,8 +291,8 @@ export class Stage {
     this.scene.background = tex;
     old?.dispose?.();
     const u = this.road.material.uniforms;
-    (u.uColor.value as THREE.Color).set(dark ? 0x12151b : 0xe3e7ec);
-    (u.uLine.value as THREE.Color).set(dark ? 0x262b34 : 0xc9cfd8);
+    (u.uColor.value as THREE.Color).set(dark ? 0x08101c : 0xe3e7ec);
+    (u.uLine.value as THREE.Color).set(dark ? 0x23415c : 0xb6cbdc);
     (this.shadowCatcher.material as THREE.ShadowMaterial).opacity = dark ? 0.5 : 0.22;
     this.slice.uniforms.uSolid.value.set(dark ? 0x3a3d44 : 0x8a8f98);
     for (const p of [this.smoke, this.tracers]) {
@@ -311,7 +330,7 @@ export class Stage {
       this.applyCamera(this.viewState(view, fitBox, flow, forces));
       this.lastFit.state = this.cameraState();
     }
-    this.resizeForceLabels();
+    this.resizeLabels();
   }
 
   private lastFit: { view: ViewName; fitBox: boolean; flow: boolean | "overview"; forces: boolean; state: CameraState } | null = null;
@@ -343,7 +362,9 @@ export class Stage {
       this.dirty = true;
       if (!this.syncing) this.onCamera?.(this.cameraState());
     }
-    const moved = this.controls.update();
+    this.controls.autoRotate = !!this.viz?.orbit && !this.field && !this.tween && !this.box;
+    this.controls.autoRotateSpeed = .84;
+    const moved = this.controls.update(dt);
     let animate = false;
     const v = this.viz;
     let flowDt = dt;
@@ -516,17 +537,17 @@ export class Stage {
     const visV = 2 * Math.atan((tanV * Math.max(1, h - bottom - top)) / (h + bottom + top));
     const visH = 2 * Math.atan((tanV * Math.max(1, w - left)) / (h + bottom + top));
     let D = (radius * 1.08) / Math.sin(Math.min(visV, visH) / 2);
-    const target: [number, number, number] = [c.x, c.y, fitBox ? c.z * 0.5 : c.z * 0.75];
+    const target: [number, number, number] = [c.x, c.y, fitBox ? c.z * 0.5 : c.z * (flow || forces ? .75 : 1.05)];
     const dir: Record<ViewName, [number, number, number]> = {
       front: [-1, 0, 0.1],
       rear: [1, 0, 0.14],
       side: [0, -1, 0.08],
       top: [0, -0.02, 1],
       bottom: [1, -1, -0.85],
-      iso: [-1, -1.25, 0.55],
+      iso: [-.97, -1.78, .45],
     };
     const d = new THREE.Vector3(...dir[view]).normalize();
-    if (flow === "overview") {
+    if (this.previewOnly || flow === "overview" || (!flow && !forces && !fitBox && (top || bottom))) {
       // Fit the projected box, rather than a sphere that leaves a wide side view tiny.
       const right = new THREE.Vector3().crossVectors(d, this.camera.up).normalize();
       const up = new THREE.Vector3().crossVectors(right, d).normalize();
@@ -535,7 +556,7 @@ export class Stage {
         const p = new THREE.Vector3(x - target[0], y - target[1], z - target[2]);
         D = Math.max(D, Math.abs(p.dot(right)) / Math.tan(visH / 2) + p.dot(d), Math.abs(p.dot(up)) / Math.tan(visV / 2) + p.dot(d));
       }
-      D *= 1.06;
+      D *= this.previewOnly ? 1.13 : 1.06;
     }
     d.multiplyScalar(D);
     return { position: [target[0] + d.x, target[1] + d.y, target[2] + d.z], target };
@@ -579,10 +600,17 @@ export class Stage {
         geo.setAttribute("normal", base.getAttribute("normal"));
         geo.boundingBox = base.boundingBox;
         geo.boundingSphere = base.boundingSphere;
-        const mesh = new THREE.Mesh(geo, clayMaterial(p.role));
+        const mesh = new THREE.Mesh(geo, this.paint(p, geo));
         mesh.castShadow = true;
         mesh.userData.partId = p.id;
         this.carGroup.add(mesh);
+        if (p.previewTrim) {
+          studioTrim(p.previewTrim).then(trim => {
+            if (mesh.parent !== this.carGroup) return;
+            mesh.add(trim);
+            this.updateCarLook();
+          }).catch(() => { /* Keep the CFD surface usable without cosmetic assets. */ });
+        }
         if (p.role === "wheel" && p.wheel && p.wheel.radius > 0) {
           const center = new THREE.Vector3(...wheelCenterOfMass(p.positions, p.wheel.center));
           this.wheelMotion.push({ id: p.id, radius: p.wheel.radius, center, mesh, distance: 0, spinGeometry: true });
@@ -624,6 +652,13 @@ export class Stage {
     this.road.material.uniforms.uCarLength.value = Math.max(s.x, 0.1);
   }
 
+  private paint(p: StagePart, geometry: THREE.BufferGeometry) {
+    const bounds = geometry.boundingBox!;
+    const wheel = p.role === "wheel";
+    const origin = wheel ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(0,0,bounds.min.z - .125);
+    return studioFinish(clayMaterial(p.role), !!p.gt, origin, wheel && !!p.gt, wheel && p.file === GT4RS_FILE);
+  }
+
   private updateCarLook() {
     const surface = !!this.viz?.surface;
     const ghost = !!this.viz?.slice && !this.viz?.animation && !!this.field;
@@ -650,14 +685,17 @@ export class Stage {
         }
       } else if (mat.vertexColors) {
         mat.dispose();
-        mat = clayMaterial(p.role);
+        mat = this.paint(p, geo);
         m.material = mat;
       }
+      if (!wantCp && p.role === "body") mat.color.set(p.file === GT4RS_FILE && p.name === "Rear wing" ? "#333942" : this.viz?.finish ?? "#f97b21");
+      mat.wireframe = !!this.viz?.meshView && !this.field && !wantCp;
       const opacity = !p.enabled ? 0.12 : ghost ? 0.22 : 1;
       mat.transparent = opacity < 1;
       mat.opacity = opacity;
       mat.depthWrite = opacity >= 1;
       mat.needsUpdate = true;
+      for (const trim of m.children) trim.visible = p.enabled && !wantCp && !mat.wireframe && !this.field;
       m.castShadow = p.enabled && opacity >= 1;
       m.renderOrder = opacity < 1 ? 6 : 0;
     }
@@ -691,9 +729,11 @@ export class Stage {
     const b = this.bounds;
     const s = b.getSize(new THREE.Vector3());
     const L = Math.max(s.x, 0.3);
+    if (this.parts.some(p => p.gt || p.file === GT4RS_FILE)) return;
     const front = labelSprite("FRONT", this.dark ? "#0b0d11" : "#ffffff", this.dark ? "rgba(255,255,255,0.92)" : "rgba(20,24,30,0.9)", 0.018);
     front.position.set(b.min.x - 0.02 * L, (b.min.y + b.max.y) / 2, b.max.z * 0.75);
     this.helperGroup.add(front);
+    this.resizeLabels();
     this.helperGroup.visible = this.showHelpers;
   }
 
@@ -907,8 +947,8 @@ export class Stage {
     this.wind.group.visible = !!v?.windDirection && !!d && !this.field && this.parts.some(p => p.enabled && p.role === "body");
     this.road.material.uniforms.uDriving.value = !!v?.motion && !!d;
     this.wind.setYaw(d ? d.yaw_deg * Math.PI / 180 : 0);
-    this.wind.material.uniforms.uColor.value.set(this.dark ? 0xd4e7ef : 0x476579);
-    this.wind.material.uniforms.uOpacity.value = this.dark ? 0.10 : 0.08;
+    this.wind.material.uniforms.uColor.value.set(this.dark ? 0x36dbff : 0x1966dc);
+    this.wind.material.uniforms.uOpacity.value = this.dark ? 0.046 : 0.029;
     for (const w of this.wheelMotion) {
       const p = this.parts.find(p => p.id === w.id);
       const coloured = !!v?.surface && !!p?.cp;
@@ -1082,13 +1122,15 @@ export class Stage {
       label.position.copy(anchor).addScaledVector(direction, length + L * 0.08);
       this.forceGroup.add(arrow, label);
     }
-    this.resizeForceLabels();
+    this.resizeLabels();
   }
 
-  private resizeForceLabels() {
+  private resizeLabels() {
     const h = Math.max(1, this.container.clientHeight + this.insets.bottom + this.insets.top);
     const height = 22 * 2 * Math.tan(this.camera.fov * Math.PI / 360) / h;
-    for (const o of this.forceGroup.children) if (o instanceof THREE.Sprite) o.scale.multiplyScalar(height / o.scale.y);
+    for (const group of [this.forceGroup, this.helperGroup]) {
+      for (const o of group.children) if (o instanceof THREE.Sprite) o.scale.multiplyScalar(height / o.scale.y);
+    }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -1279,6 +1321,7 @@ export class Stage {
   dispose() {
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
+    this.carGroup.clear();
     this.controls.dispose();
     this.smoke?.dispose();
     this.tracers?.dispose();

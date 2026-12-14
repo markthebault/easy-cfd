@@ -1,7 +1,7 @@
 // App shell: one full-screen wind tunnel with floating panels on top.
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { domainFor } from "./solver/domain";
 import type { Vec3 } from "./solver/types";
 import { useStore } from "./store/store";
@@ -46,6 +46,7 @@ export function App() {
   const dark = useStore(app, (s) => s.dark);
   const view = useStore(app, (s) => s.view);
   const design = useStore(app, (s) => s.design);
+  const hasDesign = !!design;
   const parts = useStore(app, (s) => s.parts);
   const partsVersion = useStore(app, (s) => s.partsVersion);
   const report = useStore(app, (s) => s.report);
@@ -57,7 +58,9 @@ export function App() {
   const busy = useStore(app, (s) => s.busy);
   const [particles, setParticles] = useState(true);
   const [sceneFocus, setSceneFocus] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const vp = useViewport();
+  useEffect(() => setExpanded(false), [view, design?.id, step, workspace]);
   useEffect(() => setSceneFocus(false), [view, design?.id]);
 
   useEffect(() => {
@@ -75,7 +78,7 @@ export function App() {
 
   useEffect(() => {
     if (stages.main) setParticles(stages.main.particlesAvailable);
-  }, [view]);
+  }, [view, hasDesign, workspace]);
 
   const box = useMemo(() => {
     if (view !== "setup" || !design || !report || !(showBox || (step === "conditions" && design.settings.simulation_box))) return null;
@@ -94,19 +97,27 @@ export function App() {
   const hasPanel = view === "live" || view === "results" || (view === "setup" && !!design);
   const showPanel = hasPanel && !sceneFocus;
   // Keep the car centred in the part of the screen the panels leave free.
-  const narrow = vp.w <= 760;
-  const flowTop = viz.surface && viz.streamlines && viz.stream.layout === "overview" ? 252 : 156;
-  const insets = useMemo(
-    () => (!showPanel ? { left: 0, bottom: narrow ? content.field ? 0 : 175 : 0, top: narrow ? content.field ? flowTop : 64 : 0 } : narrow ? { left: 0, bottom: Math.round(vp.h * 0.5), top: content.field ? flowTop : 64 } : { left: 408, bottom: 0, top: 0 }),
-    [showPanel, narrow, vp.h, !!content.field, flowTop],
-  );
-  const gizmo = useMemo(() => (narrow ? { right: 8, bottom: insets.bottom + 8, size: 76 } : { right: 16, bottom: 16, size: 104 }), [narrow, insets.bottom]);
+  const compact = vp.w <= 1020 || vp.h <= 540;
+  const landscape = vp.w >= 600 && vp.h <= 540;
+  const narrow = vp.w <= 760 && !landscape;
+  const panelWidth = landscape ? 320 : 384;
+  const sheetHeight = narrow && showPanel ? Math.min(vp.h - 116, Math.max(270, Math.round(vp.h * 0.52))) : 0;
+  const hasField = !!content.field;
+  const insets = useMemo(() => ({
+    left: !narrow && showPanel ? panelWidth : 0,
+    bottom: sheetHeight + (compact && !hasField ? 42 : 0),
+    top: compact ? (hasField ? 184 : 116) : 0,
+  }), [showPanel, narrow, panelWidth, compact, sheetHeight, hasField]);
+  const gizmo = useMemo(() => compact
+    ? { right: 6, bottom: sheetHeight + 4, size: 60 }
+    : { right: 16, bottom: 16, size: 92 }, [compact, sheetHeight]);
 
   if (workspace === "2d") return <Suspense fallback={<div className="busy glass">Opening 2D profiles…</div>}><FlowWorkspace onWorkspaceChange={changeWorkspace} /></Suspense>;
 
   return (
-    <div className={`app view-${view} ${sceneFocus ? "scene-focus" : ""}`}>
-      {view !== "compare" && (
+    <div className={`app view-${view} ${sceneFocus ? "scene-focus" : ""} ${hasField ? "has-field" : ""}`}
+      style={{ "--sheet": `${sheetHeight}px`, "--panel-w": `${panelWidth}px` } as React.CSSProperties}>
+      {hasPanel && (
         <StageView
           id="main"
           axles={view === "results" && run ? assessedAxles(run.doc) : driving?.axles}
@@ -133,10 +144,16 @@ export function App() {
         <CompareView />
       ) : (
         <>
-          {view === "setup" && !design && <EmptyState />}
-          {showPanel && (
-            <aside className="panel glass" data-testid="panel">
-              {view === "setup" ? <SetupPanel /> : view === "live" ? <LivePanel /> : <ResultsPanel />}
+          {view === "setup" && !design && <EmptyState onProfiles={() => changeWorkspace("2d")} />}
+          {hasPanel && (
+            <aside className="panel" hidden={sceneFocus} data-testid="panel" key={view === "setup" ? design?.id : view}>
+              {narrow && (
+                <button className="sheet-size icon-btn" aria-expanded={expanded}
+                  aria-label={expanded ? "Shrink panel" : "Expand panel"} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
+                </button>
+              )}
+              {view === "setup" ? <SetupPanel /> : <div className="panel-body">{view === "live" ? <LivePanel /> : <ResultsPanel />}</div>}
             </aside>
           )}
           {hasPanel && <ViewBar />}

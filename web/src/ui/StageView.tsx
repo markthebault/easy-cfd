@@ -5,6 +5,7 @@ import type { Axles } from "../solver/types";
 import type { Part } from "../geometry/model";
 import type { SurfaceSample, VizField } from "../solver/extract";
 import type { Ranges } from "../store/types";
+import { GT_FILE } from "../geometry/aeroGT";
 import { dragHandle } from "../store/app";
 import { Stage, type CameraState, type StagePart, type VizSettings, type ForceValues } from "../viz/stage";
 import type { DrivingConditions } from "../viz/driving";
@@ -63,7 +64,8 @@ export function StageView(props: Props) {
     const s = stage.current;
     if (!s) return;
     const parts: StagePart[] = props.parts.map((p, i) => ({
-      id: p.id, role: p.role, enabled: p.enabled, positions: p.positions, wheel: p.wheel, wallStress: props.surface?.[i]?.wallStress, stressValid: props.surface?.[i]?.stressValid, stressQ: props.surface?.[i]?.snapshot?.dynamicPressure, cp: props.surface?.[i]?.cp ?? null, shear: props.surface?.[i]?.shear ?? null,
+      id: p.id, file: p.file, name: p.name, previewTrim: p.previewTrim,
+      gt: p.file === GT_FILE && (p.name === "GT body" || p.role === "wheel"), role: p.role, enabled: p.enabled, positions: p.positions, wheel: p.wheel, wallStress: props.surface?.[i]?.wallStress, stressValid: props.surface?.[i]?.stressValid, stressQ: props.surface?.[i]?.snapshot?.dynamicPressure, cp: props.surface?.[i]?.cp ?? null, shear: props.surface?.[i]?.shear ?? null,
     }));
     const first = !s.renderer.domElement.dataset.hasParts && parts.length > 0;
     s.setParts(parts, props.partsKey, props.ranges?.cp);

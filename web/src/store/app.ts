@@ -9,6 +9,7 @@ import { backendAvailable, parseRemoteUrl, setRemoteConnection } from "../engine
 import { DEFAULT_SETTINGS, type ForceSample, type Settings } from "../solver/types";
 import type { VizSettings } from "../viz/stage";
 import { collectFiles, get, getAll, hasKey, newId, put, remove, sha256 } from "./db";
+import { gt4rs, GT4RS_FILE, GT4RS_PAINT } from "../geometry/gt4rs";
 import { applyGroups, applyOverrides, partKey, rawFromSource, summarize, turn90, type GroupView, type RawPart } from "./geometry";
 import { buildParts } from "../geometry/model";
 import { clearanceForRoadHeight, roadPosition } from "../geometry/roadPosition";
@@ -121,7 +122,7 @@ function systemDark() {
   return typeof matchMedia === "undefined" || matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-const initialTheme = (localStorage.getItem(THEME_KEY) as ThemePref | null) ?? "system";
+const initialTheme = (localStorage.getItem(THEME_KEY) as ThemePref | null) ?? "dark";
 
 export const app = createStore<AppState>({
   theme: initialTheme,
@@ -184,10 +185,11 @@ const sourceKey = (s: SourceRef) => JSON.stringify(s);
 function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
+    saveTimer = 0;
     const d = app.get().design;
     if (!d) return;
     await put("designs", d);
-    localStorage.setItem(LAST_DESIGN, d.id);
+    if (app.get().design?.id === d.id) localStorage.setItem(LAST_DESIGN, d.id);
     refreshLists();
   }, 400);
 }
@@ -253,10 +255,29 @@ function setDesign(d: DesignDoc, rebuildOpts?: Parameters<typeof rebuild>[0]) {
   return rebuild(rebuildOpts);
 }
 
+export async function loadGT4RS() {
+  app.set({ busy: "Loading GT4 RS…" });
+  try {
+    await gt4rs(true);
+  } catch (error) {
+    toast(error instanceof Error ? error.message : String(error), "error");
+    return;
+  } finally {
+    app.set({ busy: null });
+  }
+  app.set({ step: "car", view: "setup", run: null, viz: { ...DEFAULT_VIZ, finish: GT4RS_PAINT } });
+  await setDesign(newDesignDoc(GT4RS_FILE, { kind: "sample", model: "gt4rs", wing: true }));
+}
+
+export async function loadGT() {
+  app.set({ step: "car", view: "setup", run: null });
+  await setDesign(newDesignDoc("Aero GT", { kind: "sample", model: "gt", wing: false }));
+}
+
 export async function loadSample(wing = false) {
   const cur = app.get().design;
   if (cur && cur.source.kind === "sample") {
-    await setDesign({ ...cur, source: { kind: "sample", wing } });
+    await setDesign({ ...cur, source: { ...cur.source, wing } });
     return;
   }
   app.set({ step: "car", view: "setup", run: null });
@@ -299,7 +320,7 @@ export async function removeFile(hash: string) {
   if (!d || d.source.kind !== "files") return;
   const files = d.source.files.filter((f) => f.hash !== hash);
   if (!files.some((f) => f.base) && files.length) files[0] = { ...files[0], base: true };
-  if (!files.length) return newDesign();
+  if (!files.length) return clearDesign();
   const removesBase = d.source.files.some(f=>f.hash === hash && f.base);
   await setDesign({ ...d, settings:removesBase ? {...d.settings,axles:undefined} : d.settings, source: { kind: "files", files } });
 }
@@ -422,6 +443,17 @@ export const setConfirmed = (confirmed: boolean) => app.set({ confirmed });
 export const goStep = (step: Step) => app.set({ step, view: "setup" });
 
 export function newDesign() {
+  // Save the last edit even if the user goes straight back to the start screen.
+  const current = app.get().design;
+  if (saveTimer && current) {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    void put("designs", current).then(refreshLists).catch(() => toast("Could not save your last edit.", "error"));
+  }
+  clearDesign();
+}
+
+function clearDesign() {
   raw = null;
   rawKey = "";
   localStorage.removeItem(LAST_DESIGN);
@@ -458,7 +490,7 @@ export async function duplicateDesign(id: string) {
 
 export async function deleteDesign(id: string) {
   await remove("designs", id);
-  if (app.get().design?.id === id) newDesign();
+  if (app.get().design?.id === id) clearDesign();
   await collectFiles();
   refreshLists();
 }
