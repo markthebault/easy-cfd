@@ -1,0 +1,8 @@
+--- a/src/setup.cpp
++++ b/src/setup.cpp
+@@ -1 +1 @@
+-// Altered FluidX3D setup for a private comparison with the EasyCFD classic sample.
++// Altered FluidX3D setup for a private comparison with the EasyCFD GT4 RS sample.
+@@ -25 +25 @@
+- const double U=.075,nu=U*(4.199999809265137/h)/75.,den=.5*U*U*area/(h*h);
++ const double U=.075,nu=U*26./75.,den=.5*U*U*area/(h*h);

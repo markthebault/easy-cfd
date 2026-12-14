@@ -15,6 +15,8 @@ Explore airflow around a car or a part. Compare drag, downforce, and design chan
 
 Browser OpenFOAM runs entirely on your device using WebAssembly. It needs a modern browser with WebAssembly and WebGL support, and stores projects and results in your browser. Quick and Fast are light options; Detailed uses 1,000 iterations and up to 600,000 cells for a longer browser run. Advanced meshes and physical-time recordings use the connected OpenFOAM backend.
 
+To try a different solver, choose **Run → LBM · Browser → Run browser LBM**. This experimental 3D lattice Boltzmann solver runs locally in a CPU worker. It uses a compact uniform grid with 26 cells per car length, 600 D3Q19 two-relaxation-time (TRT) steps and a 50-step final average. The lattice speed is 0.075 and the even relaxation time is 0.578, giving a length-based Reynolds number of 75. Changing speed rescales the results at the same Reynolds number. Use it for qualitative airflow studies. Thin parts and small gaps are poorly resolved, forces include only pressure, and the k field shows resolved velocity fluctuations. Wheel and underbody pressure are highly sensitive to grid spacing. Rerun older designs with lbm-4 before comparing loads. It uses rigid wheel rotation and a freestream equilibrium outlet. See the [LBM checks](web/VALIDATION.md#browser-lbm) for the numerical limitations.
+
 Treat the results as exploratory estimates. They do not establish real vehicle loads or aerodynamic accuracy. Read the [validation notes](web/VALIDATION.md) before you use the numbers for a design decision.
 
 ## Porsche 718 Cayman GT4 RS sample

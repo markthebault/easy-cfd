@@ -2,7 +2,7 @@
 // delta cards, and warnings when the two runs are not like-for-like.
 
 import { ArrowDown, ArrowUp, TriangleAlert, X } from "lucide-react";
-import { G, type Settings } from "../solver/types";
+import { G, LBM_VERSION, type Settings } from "../solver/types";
 import { engineLabel } from "../engine/features";
 import { estimateTyreLoads } from "../solver/tyreLoads";
 import { assessedAxles, assessedResult } from "../store/axleAnalysis";
@@ -18,7 +18,8 @@ import { conditionsLine, fmt, fmtDate, groupForces, groupsLine, qualityLabel, si
 
 function conditionDiffs(a: Settings, b: Settings): string[] {
   const out: string[] = [];
-  const ea = a.engine === "wasm" ? "OpenFOAM browser" : "OpenFOAM server", eb = b.engine === "wasm" ? "OpenFOAM browser" : "OpenFOAM server";
+  const solver = (s:Settings) => s.engine === "lbm" ? "LBM browser" : s.engine === "wasm" ? "OpenFOAM browser" : "OpenFOAM server";
+  const ea = solver(a), eb = solver(b);
   if (ea !== eb) out.push(`solver ${ea} vs ${eb}`);
   if (a.speed_kmh !== b.speed_kmh) out.push(`speed ${a.speed_kmh} vs ${b.speed_kmh} km/h`);
   if (a.yaw_deg !== b.yaw_deg) out.push(`yaw ${a.yaw_deg}° vs ${b.yaw_deg}°`);
@@ -162,6 +163,9 @@ export function CompareView() {
         {side(b, "cmpB", "B")}
       </div>
       <div className="compare-top glass">
+        {(ra.engine === "lbm" || rb.engine === "lbm") && <p className="issue warn">
+          {[ra,rb].some(r=>r.engine === "lbm" && r.provenance?.version !== LBM_VERSION) ? "An older LBM run has unreliable forces. Rerun it before comparing." : "LBM estimates pressure only at Re = 75. Grid placement can dominate load differences."}
+        </p>}
         <div className="compare-cards">
           <Delta label="Drag" a={ra.drag} b={rb.drag} unit="N" digits={0} better={null} />
           <Delta label="Downforce" note="negative = lift" a={ra.downforce / G} b={rb.downforce / G} unit="kgf" digits={1} better={null} />

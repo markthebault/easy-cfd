@@ -12,11 +12,12 @@ export function availableSettings(settings: Settings): Settings {
   const fallback=settings.engine === "openfoam";
   const quality=!fallback && isWasmQuality(settings.quality) ? settings.quality : "fast";
   const preset=WASM_PRESETS[quality];
-  return { ...settings, engine: "wasm", profile: quality === "fast" ? "basic" : "regular", quality,
+  return { ...settings, engine: settings.engine === "lbm" ? "lbm" : "wasm", profile: quality === "fast" ? "basic" : "regular", quality,
     max_seconds: Math.min(settings.max_seconds ?? preset.seconds,preset.seconds),
     flow_animation: false, flow_detail: "standard" };
 }
 
 export function engineLabel(result: {engine?:string;openfoam?:{runtime?:string}}):string {
+  if (result.engine === "lbm") return "LBM · Browser";
   return result.openfoam?.runtime === "wasm" ? "OpenFOAM · Browser" : "OpenFOAM";
 }

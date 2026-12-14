@@ -53,14 +53,17 @@ function Solver() {
   return (
     <div className="help-body">
       <p>
-        EasyCFD solves the <b>steady incompressible Reynolds-averaged Navier–Stokes equations</b> with OpenFOAM's <b>k-ω SST</b> turbulence model. Browser runs mesh and solve locally using WebAssembly. Server runs upload the model to the OpenFOAM backend you connect.
+        Choose <b>LBM · Browser</b> for experimental 3D lattice Boltzmann airflow. A CPU worker uses 26 cells per car length and averages the last 50 of 600 steps. The fixed Reynolds number of 75 and pressure-only loads make this a qualitative preview. Small gaps can disappear.
+      </p>
+      <p>
+        With OpenFOAM, EasyCFD solves the <b>steady incompressible Reynolds-averaged Navier–Stokes equations</b> with OpenFOAM's <b>k-ω SST</b> turbulence model. Browser OpenFOAM runs mesh and solve locally using WebAssembly. Server runs upload the model to the OpenFOAM backend you connect.
       </p>
       <ul className="guide">
         <li>OpenFOAM's snappyHexMesh refines and snaps the mesh to the enabled car surfaces. Quick uses a coarse mesh without prism layers; Fast and Detailed add finer surface cells and request one prism layer. Detailed also refines the wake further. Thin parts and small gaps can require the server's larger mesh budget.</li>
         <li>Enabled groups and parts are simulated. Results retain per-part and per-group pressure and friction forces. Different designs can create different meshes, so use server refinement studies to assess grid sensitivity.</li>
         <li>Walls use log-law wall functions, as in the OpenFOAM app. Separation on smooth bodies is still sensitive to resolution, and lift more so than drag.</li>
         <li>The steady SIMPLE solver uses double precision. Forces and moments are averaged over the last 50 iterations. Force settling and residual convergence are reported separately.</li>
-        <li>Browser OpenFOAM needs no solver server and keeps the geometry on this device. Keep the tab open while it runs. For advanced meshes and physical-time recordings, connect a token-protected backend URL in Run. Both engines use the same result views and browser library.</li>
+        <li>Browser OpenFOAM needs no solver server and keeps the geometry on this device. Keep the tab open while it runs. For advanced meshes and physical-time recordings, connect a token-protected backend URL in Run. All engines use the same result views and browser library.</li>
         <li>Boundary conditions follow the OpenFOAM version of EasyCFD: fixed-velocity inlet, fixed-pressure outlet, free-stream sides, symmetric top, moving road, rotating wheels and wall functions.</li>
         <li>Everything drawn comes from the solver: colours, smoke, streamlines and numbers are interpolated from computed cells. Points without nearby fluid show as grey.</li>
       </ul>

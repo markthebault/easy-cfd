@@ -8,6 +8,10 @@ export function automaticDomain(low: Vec3, high: Vec3): [number, number, number,
 
 export function domainFor(settings: Settings, low: Vec3, high: Vec3): [number, number, number, number, number, number] {
   const b = settings.simulation_box;
+  if (!b && settings.engine === "lbm") {
+    const L = high[0] - low[0];
+    return [low[0] - L, high[0] + 2*L, low[1] - .75*L, high[1] + .75*L, 0, high[2] + .75*L];
+  }
   return b ? [b.x_min, b.x_max, b.y_min, b.y_max, 0, b.z_max] : automaticDomain(low, high);
 }
 

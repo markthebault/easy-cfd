@@ -42,6 +42,7 @@ export function verticalLoad(r: RunResult): { label: "Downforce" | "Lift"; kg: n
 }
 
 export function qualityLabel(s: Settings): string {
+  if (s.engine === "lbm") return "LBM · Browser";
   if (s.engine === "wasm") return `${wasmPreset(s.quality).label} · Browser`;
   return {fast: "Fast", medium: "Medium", precise: "Precise"}[s.quality];
 }

@@ -1,4 +1,4 @@
-// Lightweight browser OpenFOAM and the unchanged native/remote server analysis levels.
+// Browser solver choices and native/remote OpenFOAM analysis levels.
 import { Cpu, Play, Server, TriangleAlert, Zap } from "lucide-react";
 import type { ServerInfo } from "../engine/openfoam";
 import { OPENFOAM_ENABLED, OPENFOAM_COMING_SOON } from "../engine/features";
@@ -17,9 +17,9 @@ export function RunStep() {
   const design=useStore(app,s=>s.design)!;
   const report=useStore(app,s=>s.report),confirmed=useStore(app,s=>s.confirmed);
   const server=useStore(app,s=>s.server),groups=useStore(app,s=>s.groups);
-  const s=design.settings,openfoam=s.engine === "openfoam",serverReady=backendAvailable() && server.status === "ready";
+  const s=design.settings,lbm=s.engine === "lbm",openfoam=s.engine === "openfoam",serverReady=backendAvailable() && server.status === "ready";
   const blocked=!report || !!report.errors.length || !confirmed;
-  const weightError=weightInputError(s),wasmReady=typeof WebAssembly !== "undefined" && typeof Worker !== "undefined";
+  const weightError=weightInputError(s),browserReady=typeof Worker !== "undefined" && (lbm || typeof WebAssembly !== "undefined");
   const browserPreset=wasmPreset(s.quality);
   const fineFlow=openfoam && !!s.flow_animation && s.flow_detail === "fine";
   const mediumLevel=openfoam && !fineFlow && (!s.profile || s.profile === "regular") && s.quality === "medium";
@@ -29,12 +29,17 @@ export function RunStep() {
   <div className="step-body">
     <div className="group-title">Solver engine</div>
     <div className="engine-grid" role="radiogroup" aria-label="Solver engine">
-      <button role="radio" aria-checked={!openfoam} className={`engine-card ${!openfoam?"on":""}`} data-testid="engine-wasm"
+      <button role="radio" aria-checked={!openfoam && !lbm} className={`engine-card ${!openfoam && !lbm?"on":""}`} data-testid="engine-wasm"
         onClick={()=>setSettings({engine:"wasm",quality:"fast",profile:"basic",max_seconds:300,flow_animation:false,flow_detail:"standard"})}>
         <span className="q-label"><Zap size={15}/> Browser</span>
         <span className="q-blurb">On this device</span><span className="q-meta">OpenFOAM WebAssembly</span>
       </button>
-      <button role="radio" aria-checked={openfoam} className={`engine-card ${openfoam?"on":""}`} disabled={!serverReady}
+      <button role="radio" aria-checked={lbm} className={`engine-card ${lbm?"on":""}`} data-testid="engine-lbm"
+        onClick={()=>setSettings({engine:"lbm",quality:"fast",profile:"basic",max_seconds:300,flow_animation:false,flow_detail:"standard"})}>
+        <span className="q-label"><Cpu size={15}/> LBM · Browser</span>
+        <span className="q-blurb">Lattice Boltzmann</span><span className="q-meta">3D airflow · local CPU</span>
+      </button>
+      <button style={{gridColumn:"1 / -1"}} role="radio" aria-checked={openfoam} className={`engine-card ${openfoam?"on":""}`} disabled={!serverReady}
         aria-describedby={!serverReady?"openfoam-availability":undefined} data-testid="engine-openfoam"
         onClick={()=>setSettings({engine:"openfoam",profile:"regular",quality:"medium",max_seconds:1200,flow_detail:"standard"})}>
         <span className="q-label"><Server size={15}/> Server</span>
@@ -42,7 +47,8 @@ export function RunStep() {
         <span className="q-meta">Advanced analysis and recordings</span>
       </button>
     </div>
-    {openfoam?<OpenFoamLevels settings={s}/>:<>
+    {openfoam?<OpenFoamLevels settings={s}/>:lbm ?
+      <p className="field-hint">Experimental 3D LBM · 600 steps on a compact uniform grid. Pressure only at Re = 75. Changing speed rescales loads at the same Reynolds number. Small gaps may close and thin parts may appear thicker. Use for qualitative airflow studies.</p> :<>
       <div className="group-title">Simulation quality</div>
       <div className="quality-grid browser" role="radiogroup" aria-label="Quality">
         {(Object.keys(WASM_PRESETS) as WasmQuality[]).map(q=>{const p=WASM_PRESETS[q];return <button key={q} role="radio" aria-checked={s.quality === q}
@@ -90,8 +96,8 @@ export function RunStep() {
     </div>}
     {fineFlow && <p className="field-hint">Detailed wake mesh · up to 2 million cells · 6 GiB. Fine cells surround the car and continue into its wake.</p>}
     {!openfoam && <p className="field-hint">For time-dependent recordings, use a connected server.</p>}
-    {openfoam?<OpenFoamSummary quality={s.quality} info={server.info}/>:<div className={`engine-status ${wasmReady?"ready":"unavailable"}`}>
-      <Cpu size={15}/><span>{wasmReady?"OpenFOAM WebAssembly · runs locally in this tab":"WebAssembly and browser workers are required."}</span>
+    {openfoam?<OpenFoamSummary quality={s.quality} info={server.info}/>:<div className={`engine-status ${browserReady?"ready":"unavailable"}`}>
+      <Cpu size={15}/><span>{browserReady?lbm?"LBM · D3Q19 · runs locally in this tab":"OpenFOAM WebAssembly · runs locally in this tab":lbm?"Browser workers are required.":"WebAssembly and browser workers are required."}</span>
     </div>}
     {openfoam && <div className={`engine-status ${serverReady?"ready":"unavailable"}`}>
       {serverReady?<><Server size={15}/><span>OpenFOAM server · {server.info?.cpus ?? "?"} CPUs · {fmt(server.info?.memory_gb ?? 0,1)} GB memory</span></>:<><TriangleAlert size={15}/><span>The OpenFOAM server is not ready.</span></>}
@@ -100,11 +106,11 @@ export function RunStep() {
   </div>
   <div className="step-actions">
     <div className="run-recap">
-      <b>{!openfoam && `${browserPreset.label} · `}{s.speed_kmh} km/h · {s.yaw_deg}° yaw</b>
+      <b>{lbm ? "LBM · " : !openfoam && `${browserPreset.label} · `}{s.speed_kmh} km/h · {s.yaw_deg}° yaw</b>
       <span data-testid="run-boundaries">{boundaryLine(s)}</span>
     </div>
-    <button className="btn run block" disabled={blocked || !!weightError || (openfoam?!serverReady:!wasmReady)} onClick={()=>startRun()} data-testid="run">
-      <Play size={20} fill="currentColor"/> {openfoam?"Run on OpenFOAM server":"Run browser OpenFOAM"}
+    <button className="btn run block" disabled={blocked || !!weightError || (openfoam?!serverReady:!browserReady)} onClick={()=>startRun()} data-testid="run">
+      <Play size={20} fill="currentColor"/> {openfoam?"Run on OpenFOAM server":lbm?"Run browser LBM":"Run browser OpenFOAM"}
     </button>
 
     {blocked && <small className="field-hint center">Finish the car step and tick the check box first.</small>}
