@@ -126,7 +126,7 @@ export function ConditionsStep() {
           options={[{ value: "auto", label: "Automatic" }, { value: "custom", label: "Custom" }]}
           onChange={(v) => (v === "auto" ? setSettings({ simulation_box: null }) : setBox({}))}
         />
-        {!box && <small className="field-hint">3 car lengths ahead, 6 behind, 2 to each side and above.</small>}
+        {!box && <small className="field-hint">{s.engine === "lbm" ? "1 car length ahead, 2 behind, 0.75 to each side and above." : "3 car lengths ahead, 6 behind, 2 to each side and above."}</small>}
         {box && (
           <div className="box-grid">
             {([

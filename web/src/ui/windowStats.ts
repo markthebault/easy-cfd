@@ -28,7 +28,7 @@ export function statsFrom(history: ForceSample[], from: number): { cd: Stats; cl
 /** Statistics over the last `iterations` solver iterations of the history. */
 export function trailingStats(history: ForceSample[], iterations: number) {
   if (!history.length) return null;
-  const from = history[history.length - 1].time - iterations;
+  const from = history[history.length - 1].time - iterations + 1;
   const s = statsFrom(history, from);
   return s && { ...s, from };
 }
@@ -40,7 +40,7 @@ export function movingAverage(history: ForceSample[], window: number): { time: n
   for (let i = 0; i < history.length; i++) {
     scd += history[i].cd;
     scl += history[i].cl;
-    while (history[j].time < history[i].time - window) {
+    while (history[j].time <= history[i].time - window) {
       scd -= history[j].cd;
       scl -= history[j].cl;
       j++;

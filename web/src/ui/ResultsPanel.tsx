@@ -1,6 +1,7 @@
 // Results: headline forces, where the drag comes from, force history and run details.
 
 import { useState } from "react";
+import { LBM_VERSION } from "../solver/types";
 import { engineLabel } from "../engine/features";
 import { CheckCircle2, Columns2, FileJson, FileSpreadsheet, Image, Pencil, TriangleAlert } from "lucide-react";
 import { useStore } from "../store/store";
@@ -69,7 +70,7 @@ function Breakdown({ run }: { run: LoadedRun }) {
       </div>
       <table>
         <tbody>
-          {rows.map((r) => (
+          {rows.filter(r => run.doc.result.engine !== "lbm" || r.label !== "Friction").map((r) => (
             <tr key={r.group + r.label}>
               <th scope="row">{r.group} <span className="muted">{r.label.toLowerCase()}</span></th>
               <td className="bar-cell">
@@ -106,7 +107,7 @@ function GroupForces({ run }: { run: LoadedRun }) {
           ))}
         </tbody>
       </table>
-      <details><summary>Pressure and friction contributions</summary><p className="field-hint">Vectors [drag, side, lift], N. Each enabled part contributes to its saved group.</p>{rows.map(g => <p className="small" key={g.id}><b>{g.name}</b> · pressure [{g.pressure.map(v=>fmt(v,2)).join(", ")}] · friction [{g.friction.map(v=>fmt(v,2)).join(", ")}]</p>)}</details>
+      {run.doc.result.engine !== "lbm" && <details><summary>Pressure and friction contributions</summary><p className="field-hint">Vectors [drag, side, lift], N. Each enabled part contributes to its saved group.</p>{rows.map(g => <p className="small" key={g.id}><b>{g.name}</b> · pressure [{g.pressure.map(v=>fmt(v,2)).join(", ")}] · friction [{g.friction.map(v=>fmt(v,2)).join(", ")}]</p>)}</details>}
     </div>
   );
 }
@@ -123,7 +124,7 @@ export function ResultsPanel() {
   const of = r.openfoam;
   const unit = ITERATIONS;
   const win = pick ?? unit.choices[0];
-  const avgFrom = of ? of.iterations - of.averagingIterations : r.provenance?.averaging.start;
+  const avgFrom = of ? of.iterations - of.averagingIterations + 1 : r.provenance?.averaging.start;
   const [x0, x1, y0, y1, , z1] = r.domain;
   const others = runs.filter((x) => x.id !== doc.id);
 
@@ -132,7 +133,9 @@ export function ResultsPanel() {
       <div className="results-head">
         <div className="results-eyebrow">
           <span className="engine-badge" data-testid="result-engine">{engineLabel(r)}</span>
-          {r.settled ? (
+          {r.engine === "lbm" ? (
+            <span className="badge warn"><TriangleAlert size={13} /> Flow preview</span>
+          ) : r.settled ? (
             <span className="badge ok" title="Forces varied little over the averaging window"><CheckCircle2 size={13} /> Settled</span>
           ) : (
             <span className="badge warn" title="Forces were still changing"><TriangleAlert size={13} /> Provisional</span>
@@ -145,6 +148,11 @@ export function ResultsPanel() {
         {groupsLine(doc.geometry) && <p className="small groups-line" data-testid="run-groups">Groups: {groupsLine(doc.geometry)}</p>}
       </div>
 
+      {r.engine === "lbm" && <p className="issue warn" role="note">
+        {r.provenance?.version !== LBM_VERSION
+          ? "This older LBM run can have spurious wheel and underbody pressure. Disregard its loads and rerun the design."
+          : "Pressure only at Re = 75. These grid-sensitive estimates cannot predict real vehicle loads."}
+      </p>}
       <Headline run={run} />
       <div className="actions">
         <div className="row gap-s wrap">
@@ -220,6 +228,7 @@ export function ResultsPanel() {
 
       <dl className="meta">
         <div><dt>Cells</dt><dd>{fmtCells(r.cells)}</dd></div>
+        {r.engine === "lbm" && <div><dt>LBM steps</dt><dd>{fmtInt(r.steps)}</dd></div>}
         {of && (
           <>
             <div><dt>Iterations</dt><dd>{fmtInt(of.iterations)}</dd></div>

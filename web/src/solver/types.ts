@@ -77,9 +77,11 @@ export interface Settings extends VehicleWeight {
   moving_ground: boolean;
   wheels: boolean;
   simulation_box: SimulationBox | null;
-  /** Browser OpenFOAM (default) or a connected native backend. */
-  engine?: "wasm" | "openfoam";
+  /** Browser OpenFOAM (default) or browser LBM or a connected native backend. */
+  engine?: "wasm" | "lbm" | "openfoam";
 }
+
+export const LBM_VERSION = "lbm-4";
 
 export const DEFAULT_SETTINGS: Settings = {
   speed_kmh: 100,
@@ -168,7 +170,7 @@ export interface RunResult {
   gridId?: string;
   /** Forces per simulated part (same order as the parts sent to the solver). */
   partForces?: PartForce[];
-  engine: "openfoam";
+  engine: "openfoam" | "lbm";
   /** OpenFOAM run, iterations, convergence and mesh details. */
   openfoam?: OpenFoamDetails;
 }

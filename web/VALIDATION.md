@@ -80,7 +80,7 @@ OpenFOAM mesh checks after that transfer was corrected.
 
 Advanced meshes and physical-time recordings use the existing connected
 OpenFOAM backend. Browser results, comparisons, exports and saved runs retain
-the existing viewer contracts. Only OpenFOAM results reopen; retired solver results are excluded from the library.
+the existing viewer contracts. The library reopens OpenFOAM and browser LBM runs. It excludes results from retired solvers.
 Browser runs have no numerical fallback.
 
 The four compressed modules total approximately 15.3 MiB, with raw static
@@ -150,8 +150,82 @@ result reopening. The MPI image passed another four-rank calculation,
 cancellation, authentication and persistence/restart check, plus the real remote
 frontend run. See [the verification record](../docs/browser-openfoam/removal-verification.json).
 
-Only OpenFOAM results appear in the run library. Unsupported old results require
-a fresh OpenFOAM run from their saved design; no stored data is deleted. GitHub
+Users can rerun saved designs from retired solvers without losing stored data. GitHub
 checks the source audit, units, static build, production WASM runs and the full
 UI suite, split into four parallel groups. Optional fixture checks retain their
 explicit skip conditions.
+
+## Browser LBM
+
+[View the screenshots, numerical comparison and standalone reference setup](../docs/browser-lbm/README.md).
+
+The 3D LBM solver is a qualitative flow preview. It has no validated accuracy
+for vehicle loads. At the default settings the simulated Reynolds number is
+75, independent of the speed control. Pressure is integrated on voxel faces.
+The solver omits skin friction and does not resolve tyre contact patches.
+
+### Classic sample regression, 14 December 2026
+
+At 100 km/h, zero yaw, 2.2 m² reference area, moving road, rotating wheels
+and no wing, the original lbm-1 solver reproduced Cd 4.261 and Cl −7.262 at
+step 600. Its 50-step means were Cd 4.262 and Cl −7.222. The left and right
+wheel masks differed, a single cell separated the body from the road, and
+the side coefficient averaged −0.237 despite symmetry. Disregard these loads.
+
+### Boundary conditions and independent comparison
+
+The lbm-4 grid centres the tunnel laterally and classifies cell centres by
+majority vote along three rays. Parts with no occupied centres are rejected.
+Two-relaxation-time D3Q19 uses even relaxation time 0.578, lattice speed
+0.075, and (τ_even − 0.5)(τ_odd − 0.5) = 3/16.
+
+The previous lbm-3 method used paired tangential corrections and an
+extrapolated outlet. It gave Cd 0.947 and Cl +0.744 for the classic sample.
+In lbm-4 each reflected wheel link uses the velocity at its solid endpoint.
+For offsets (x,z) from the axle and road speed Ux, the wheel velocity is
+(Ux/R)(−z, 0, x). For mesh cells outside the specified radius, the solver
+limits the magnitude to road speed while preserving the tangential direction.
+Each incoming link receives 6 wᵢ cᵢ · u_wall at unit
+reference density. Incoming populations from outside the tunnel, including
+the outlet, use freestream equilibrium. The road takes precedence at edges.
+This outlet can distort pressure near a stationary floor or when the wake
+reaches a nearby downstream boundary.
+
+Pressure uses the mean outlet density at each step as its reference, with
+p/ρ_air = (ρ_lattice − ρ_outlet)(U/0.075)²/3 and q = ρ_air U²/2. This
+gauge matters because wheel faces touching the road are excluded from the
+exposed pressure integral.
+
+We compared lbm-4 with standalone [FluidX3D 3.9](https://github.com/ProjectPhysX/FluidX3D/tree/abdc306b573c0869f638def4075667cec3826bd5)
+using the same voxel masks, D3Q19 TRT, FP32 populations, 26 cells per car
+length, Re = 75 and steps 551–600. Both setups used lattice viscosity
+0.075 × 26 / 75 = 0.026. The GT4 RS run log confirms 0.02600000.
+Both cars used 100 km/h, zero yaw
+and a 2.2 m² reference area. Each reference value comes from summing
+pressure on the same exposed faces using FluidX3D density fields. Its
+native momentum-exchange forces oscillated between alternate steps in
+this setup and are excluded. FluidX3D is separate from the web app.
+
+| Car | Road | Wheels | EasyCFD Cd | Reference Cd | EasyCFD Cl | Reference Cl |
+|---|---|---|---:|---:|---:|---:|
+| Classic, no wing | Moving | Rotating | 1.023701 | 1.023696 | 0.426136 | 0.426167 |
+| Classic, no wing | Moving | Fixed | 0.950362 | 0.950356 | 0.741520 | 0.741553 |
+| Classic, no wing | Fixed | Fixed | 0.625405 | 0.625392 | 0.350881 | 0.350970 |
+| GT4 RS, rear wing | Moving | Rotating | 1.239875 | 1.240446 | 0.921175 | 0.924990 |
+
+The largest absolute relative difference is 0.412% for GT4 RS lift.
+The classic sample has two free underfloor layers and a side coefficient
+below 0.00001 in magnitude. The close agreement checks the implementation
+at this grid spacing. Both solvers share the limitations of that grid.
+
+For example, doubling the standalone classic case to 52 cells per car length
+and 1200 steps at the same Re and freestream travel changed the last 100-step
+pressure means to Cd 1.699 and Cl +1.144. The loads are sensitive to grid
+spacing. The 600-step browser preview always records settled=false.
+
+Run `node --test tests/lbm.test.mjs` from the web directory to check the three
+classic cases against these references, wheel rotation, collision mass and
+momentum conservation, the analytic velocity profile between parallel plates
+(Couette flow), zero-yaw symmetry, integrated forces against the mean pressure
+field and the 50-sample statistics. The LBM browser tests check both built-in
+cars against a 5% tolerance on each displayed coefficient.

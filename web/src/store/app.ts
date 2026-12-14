@@ -21,7 +21,7 @@ export type View = "setup" | "live" | "results" | "compare";
 export type ThemePref = "system" | "dark" | "light";
 
 export interface LiveState {
-  engine: "openfoam";
+  engine: "openfoam" | "lbm";
   runtime?: "wasm";
   /** OpenFOAM: the server's stage text, iteration and iteration budget. */
   serverStage?: string;
@@ -198,7 +198,7 @@ export async function refreshLists() {
   const [designs, runs] = await Promise.all([getAll("designs"), getAll("runs")]);
   designs.sort((a, b) => b.updatedAt - a.updatedAt);
   runs.sort((a, b) => b.createdAt - a.createdAt);
-  app.set({ designs, runs: runs.filter(run => run.result.engine === "openfoam") });
+  app.set({ designs, runs: runs.filter(run => run.result.engine === "openfoam" || run.result.engine === "lbm") });
 }
 
 const pause = () => new Promise((r) => setTimeout(r, 30));

@@ -44,7 +44,7 @@ export function LivePanel() {
   return (
     <div className="live" aria-live="polite">
       <div className="live-head">
-        <span className="eyebrow"><span className="rec" /> Live · OpenFOAM {live.runtime === "wasm" ? "browser" : "server"}</span>
+        <span className="eyebrow"><span className="rec" /> Live · {live.engine === "lbm" ? "LBM browser" : live.runtime === "wasm" ? "OpenFOAM browser" : "OpenFOAM server"}</span>
         <h2>{serverStageText(live.serverStage)}</h2>
         <p className="muted small">{live.designName} · {conditionsLine(live.settings)}</p>
         <p className="muted small" data-testid="run-boundaries">{boundaryLine(live.settings)}</p>
@@ -66,7 +66,7 @@ export function LivePanel() {
       <ForceChart history={live.history} live height={140} maIterations={win} windowFrom={avg?.from} unit={unit} />
       <StatsTable history={live.history} iterations={win} onIterations={setPick} unit={unit} />
       <p className="muted small">
-        {live.runtime === "wasm"
+        {live.engine === "lbm" ? "Computing 3D airflow and pressure loads locally. Keep this tab open." : live.runtime === "wasm"
           ? live.field ? `Computed OpenFOAM flow · ${live.snapshots} live snapshots. Keep this tab open until the run finishes.` : "OpenFOAM is meshing and solving locally. Computed airflow appears after the first snapshot. Keep this tab open."
           : "OpenFOAM writes the flow field when it finishes; the 3D flow, surface pressure and animations appear with the result. The run continues on the server if you close this tab."}
       </p>

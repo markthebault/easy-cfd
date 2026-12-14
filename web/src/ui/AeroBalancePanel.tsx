@@ -120,7 +120,7 @@ export function AeroBalancePanel({ run }: { run: LoadedRun }) {
         })}
       </div>
       <p className="field-hint">
-        History axis: OpenFOAM iteration. Observed spread describes this averaging window, not physical
+        History axis: solver iteration. Observed spread describes this averaging window, not physical
         prediction uncertainty.
       </p>
     </div>

@@ -22,7 +22,7 @@ export function EmptyState({ onProfiles }: { onProfiles: () => void }) {
           <div className="intro-copy">
             <div className="intro-label"><Wind size={19} /> Browser simulation</div>
             <h1>Virtual <em>wind tunnel</em></h1>
-            <p>Measure drag, lift and downforce on the Porsche 718 Cayman GT4 RS or your own car with OpenFOAM.</p>
+            <p>Explore airflow around the Porsche 718 Cayman GT4 RS or your own car with OpenFOAM or LBM.</p>
             <div className="intro-actions">
               <button className="btn primary" data-testid="try-gt4rs" onClick={loadGT4RS}>Open GT4 RS <ArrowRight size={18}/></button>
               <button type="button" className="btn ghost" onClick={() => input.current?.click()}>

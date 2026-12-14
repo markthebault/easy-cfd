@@ -7,7 +7,7 @@ import type { Part } from "../geometry/model";
 import type { SurfaceSample, VizField } from "../solver/extract";
 import { cancelOpenFoamRun, startOpenFoamRun } from "./openfoamRuns";
 import type { FlowAnimation } from "../solver/animation";
-import { runBrowserOpenFoam } from "../engine/wasm";
+import { runBrowserSolver } from "../engine/wasm";
 import type { VehicleWeight } from "../solver/types";
 import { estimateTyreLoads, weightInputError } from "../solver/tyreLoads";
 import { resolvedAxles } from "../solver/aero";
@@ -79,7 +79,8 @@ export async function startRun() {
     if (!backendAvailable()) { toast(OPENFOAM_COMING_SOON, "error"); return; }
     return startOpenFoamRun();
   }
-  const settings = { ...design.settings, engine: "wasm" as const };
+  const lbm = design.settings.engine === "lbm";
+  const settings = { ...design.settings, engine: lbm ? "lbm" as const : "wasm" as const };
   const enabled = s.parts.filter((p) => p.enabled && s.groups.find(g=>g.id===p.group)?.enabled !== false);
   const solverParts = toSolverParts(s.parts);
   const geometry = summarize(s.parts, s.report, s.groups);
@@ -89,7 +90,7 @@ export async function startRun() {
   app.set({
     view: "live", viz: vizForCar({...s.viz, orbit:false, meshView:false}, low, high),
     live: {
-      engine: "openfoam", runtime: "wasm", stage: "preparing", serverStage: "Loading browser OpenFOAM", fraction: 0,
+      engine: lbm ? "lbm" : "openfoam", runtime: lbm ? undefined : "wasm", stage: "preparing", serverStage: lbm ? "Building LBM grid" : "Loading browser OpenFOAM", fraction: 0,
       elapsed: 0, cells: 0, history: [],
       field: null, ranges: null, parts: enabled, settings, designName: design.name, snapshots: 0, error: null,
     },
@@ -97,7 +98,7 @@ export async function startRun() {
   let releaseLease: (()=>Promise<void>) | undefined;
   try {
     releaseLease=await computeLease(signal);
-    const {result,field,surface}=await runBrowserOpenFoam(solverParts,settings,{
+    const {result,field,surface}=await runBrowserSolver(solverParts,settings,{
       signal,
       onProgress:p=>patchLive({stage:p.stage,serverStage:p.label,iteration:p.iteration,iterations:p.iterations,
         fraction:p.iterations?p.iteration/p.iterations:0,
@@ -110,7 +111,7 @@ export async function startRun() {
     if(signal.aborted)throw new DOMException("Simulation cancelled","AbortError");
     const doc:RunDoc={id:newId("r"),designId:design.id,designName:design.name,createdAt:Date.now(),settings,
       source:design.source,importOptions:design.importOptions,overrides:design.overrides,groups:design.groups,geometry,result,
-      adapter:"OpenFOAM v2512 · WebAssembly · serial SIMPLE / k–ω SST · double precision",hasField:true};
+      adapter:lbm ? "LBM · D3Q19 TRT · pressure only" : "OpenFOAM v2512 · WebAssembly · serial SIMPLE / k–ω SST · double precision",hasField:true};
     if(result.provenance)result.provenance.geometry=await sha256(new TextEncoder().encode(JSON.stringify([doc.source,doc.importOptions,doc.overrides,doc.geometry])).buffer);
     await saveAndShow(doc,enabled,field,surface);
   } catch(e) {
@@ -151,7 +152,7 @@ async function partsFor(doc: RunDoc): Promise<Part[]> {
 export async function loadRun(id: string): Promise<LoadedRun> {
   let doc = await get("runs", id);
   if (!doc) throw new Error("That run no longer exists.");
-  if (doc.result.engine !== "openfoam") throw new Error("This result uses a retired solver. Open its design and run it again with OpenFOAM.");
+  if (doc.result.engine !== "openfoam" && doc.result.engine !== "lbm") throw new Error("This result uses a retired solver. Open its design and run it again with OpenFOAM.");
   const fdoc = await get("fields", id);
   let parts: Part[] = [];
   let notice: string | undefined;

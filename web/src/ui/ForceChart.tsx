@@ -70,7 +70,9 @@ export function ForceChart({ history, averageFrom, height = 150, live, maIterati
   const sy = (y: number) => PAD.t + ih - ((y - lo) / (hi - lo)) * ih;
   const path = (key: "cd" | "cl" | "mcd" | "mcl") =>
     data.map((d, i) => `${i ? "L" : "M"}${sx(d.x).toFixed(1)},${sy(d[key] ?? NaN).toFixed(1)}`).join("");
-  const last = data[data.length - 1];
+  // Place the labels on the bold trace. Hover still reports both values.
+  const end = data.at(-1);
+  const last = end && { x: end.x, cd: end.mcd ?? end.cd, cl: end.mcl ?? end.cl };
   const yt = niceTicks(lo, hi, 4);
   const xt = niceTicks(0, xMax, Math.max(2, Math.floor(iw / 70)));
   const hv = hover !== null ? data[hover] : null;
