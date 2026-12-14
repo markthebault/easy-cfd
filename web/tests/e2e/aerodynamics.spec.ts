@@ -9,9 +9,9 @@ test("wall-integrated balance, physical friction, units, reopen and old-run fall
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.getByTestId("try-sample").click();
-  await expect(page.getByText("536 triangles")).toBeVisible();
+  await expect(page.getByText("61,118 triangles")).toBeVisible();
   await page.locator("label.toggle").filter({ hasText: "Rear wing" }).click();
-  await expect(page.getByText("536 triangles")).not.toBeVisible();
+  await expect(page.getByText("61,118 triangles")).not.toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continue to conditions" }),
   ).toBeDisabled();

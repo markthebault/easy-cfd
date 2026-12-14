@@ -35,7 +35,7 @@ def test_sample_and_wing_are_closed_and_separate(tmp_path):
     data = geometry.sample(tmp_path, wing=True)
     assert data["errors"] == []
     assert len(data["parts"]) == 6
-    assert data["dimensions"][0] == pytest.approx(4.2)
+    assert data["dimensions"][0] == pytest.approx(4.498, abs=0.01)
     assert sum(p["role"] == "wheel" for p in data["parts"]) == 4
     for part in data["parts"]:
         assert trimesh.load_mesh(tmp_path / f"{part['id']}.stl").is_watertight
@@ -223,7 +223,10 @@ def test_road_and_wheel_directions_and_yaw(tmp_path):
     data = geometry.sample(g)
     meta = foam.generate(tmp_path / "case", g, data, Settings(yaw_deg=10, quality="fast"))
     u = (tmp_path / "case/0/U").read_text()
-    assert "omega -86.80555555555554" in u or "omega -86.80555555555556" in u
+    omegas = [float(m) for m in re.findall(r"omega ([^;]+);", u)]
+    assert len(omegas) == 4
+    expected_omegas = [-(100 / 3.6) / p["wheel"]["radius"] for p in data["parts"] if p["role"] == "wheel"]
+    assert omegas == pytest.approx(expected_omegas, rel=1e-4)
     assert "ground {type fixedValue; value uniform (27.7777778 0 0);}" in u
     assert meta["velocity"][1] > 0
     assert meta["freestream"] > 100 / 3.6
@@ -252,9 +255,13 @@ def test_motion_choices_persist_per_run_and_generate_wall_boundaries(client, mov
     assert response.status_code == 202
     key = response.json()["id"]
     queued_settings = response.json()["settings"]
-    assert queued_settings == {
-        **settings,
-        "axles": dict(frontX=-1.35, rearX=1.3, centrelineY=0, confirmed=True, source="wheels"),
+    assert queued_settings["axles"]["frontX"] == pytest.approx(-1.192, abs=1e-3)
+    assert queued_settings["axles"]["rearX"] == pytest.approx(1.290, abs=1e-3)
+    assert queued_settings["axles"]["centrelineY"] == pytest.approx(0.0, abs=1e-4)
+    assert queued_settings["axles"]["confirmed"] is True
+    assert queued_settings["axles"]["source"] == "wheels"
+    assert {k: v for k, v in queued_settings.items() if k != "axles"} == {
+        k: v for k, v in settings.items() if k != "axles"
     }
     # Editing the design after queueing cannot alter this run's walls.
     client.put(url, json={**settings, "moving_ground": not moving_ground, "wheels": not wheels})
@@ -598,7 +605,7 @@ def test_path_escape_and_invalid_slice_are_rejected(client):
 def test_frontal_area_estimate_is_sane_and_grows_with_wing(tmp_path):
     base = geometry.sample(tmp_path / "base")
     wing = geometry.sample(tmp_path / "wing", wing=True)
-    assert 1.0 < base["frontal_area_estimate"] < 4.0
+    assert 1.0 < base["frontal_area_estimate"] < 5.0
     assert wing["frontal_area_estimate"] > base["frontal_area_estimate"]
 
 

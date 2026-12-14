@@ -25,7 +25,7 @@ def test_custom_box_validation_and_budget(tmp_path):
     for bad in [dict(box(), x_min=20), dict(box(), z_max=0), dict(box(), y_max=float("inf"))]:
         with pytest.raises(ValueError):
             SimulationBox(**bad)
-    for bad in [dict(box(), x_min=0), dict(box(), y_max=1), dict(box(), z_max=1)]:
+    for bad in [dict(box(), x_min=0), dict(box(), y_max=0.9), dict(box(), z_max=1)]:
         with pytest.raises(ValueError, match="surround"):
             foam.domain_bounds(data, Settings(simulation_box=bad))
     with pytest.raises(ValueError, match="budget"):
@@ -64,9 +64,13 @@ def test_preview_solver_snapshot_and_comparison(client, tmp_path):
     assert "(-10 -5 0)" in (root / "case-custom/system/blockMeshDict").read_text()
     updated = {**settings, "custom_iterations": 150, "simulation_box": dict(box(), x_max=21)}
     assert client.put(f"/api/projects/{p['id']}/settings", json=updated).status_code == 200
-    assert run["settings"] == {
-        **settings,
-        "axles": dict(frontX=-1.35, rearX=1.3, centrelineY=0, confirmed=True, source="wheels"),
+    assert run["settings"]["axles"]["frontX"] == pytest.approx(-1.192, abs=1e-3)
+    assert run["settings"]["axles"]["rearX"] == pytest.approx(1.290, abs=1e-3)
+    assert run["settings"]["axles"]["centrelineY"] == pytest.approx(0.0, abs=1e-4)
+    assert run["settings"]["axles"]["confirmed"] is True
+    assert run["settings"]["axles"]["source"] == "wheels"
+    assert {k: v for k, v in run["settings"].items() if k != "axles"} == {
+        k: v for k, v in settings.items() if k != "axles"
     }
     assert storage.get("runs", run["id"])["settings"] == run["settings"]
     other = client.post(f"/api/projects/{p['id']}/runs").json()

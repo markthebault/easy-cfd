@@ -135,7 +135,7 @@ for (const moving_ground of [false, true]) for (const wheels of [false, true]) t
     return s.designs.find((d: any) => d.id === s.design.id)?.settings;
   })).toMatchObject({ moving_ground, wheels });
   await page.reload();
-  await expect(page.getByText("536 triangles", { exact: true })).toBeVisible();
+  await expect(page.getByText("61,118 triangles", { exact: true })).toBeVisible();
   await page.getByText("I checked size, orientation, wheels and clearance.").click();
   await page.getByRole("button", { name: "Continue to conditions" }).click();
   await expect(page.getByRole("checkbox", { name: "Moving road", exact: true })).toBeChecked({ checked: moving_ground });

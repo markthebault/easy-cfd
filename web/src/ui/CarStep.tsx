@@ -42,7 +42,7 @@ export function CarStep() {
       <div className="source-row">
         {sample ? (
           <div className="source-sample">
-            <span className="source-name">Built-in sample car</span>
+            <span className="source-name">Built-in sample car · Porsche 718 Cayman GT4 RS</span>
             <Toggle
               checked={design.source.kind === "sample" && design.source.wing}
               onChange={(w) => loadSample(w)}

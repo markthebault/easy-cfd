@@ -45,42 +45,30 @@ def prism(profile, width):
     return trimesh.convex.convex_hull(points)
 
 
+SAMPLE_DIR = Path(__file__).resolve().parent / "sample"
+
+
 def sample(folder, wing=False):
     folder.mkdir(parents=True, exist_ok=True)
-    body = prism(
-        [
-            (-2.1, 0.32),
-            (-2.1, 0.60),
-            (-1.65, 0.83),
-            (-0.7, 0.91),
-            (-0.28, 1.32),
-            (0.85, 1.32),
-            (1.65, 0.86),
-            (2.1, 0.72),
-            (2.1, 0.32),
-        ],
-        1.62,
-    )
-    # Wheels sit outside the body so surface regions do not intersect.
-    pieces = [("Body", body, "body", None)]
-    for x in (-1.35, 1.3):
-        for y in (-1.05, 1.05):
-            radius = 0.32
-            transform = trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])
-            transform[:3, 3] = [x, y, radius + 0.01]
-            wheel = trimesh.creation.cylinder(radius=radius, height=0.24, sections=32, transform=transform)
-            pieces.append(
-                (
-                    f"{'Front' if x < 0 else 'Rear'} {'left' if y > 0 else 'right'} wheel",
-                    wheel,
-                    "wheel",
-                    dict(center=[x, y, radius + 0.01], radius=radius),
-                )
-            )
+    specs = [
+        ("Body", "body.stl", "body"),
+        ("Front left wheel", "wheel_front_left.stl", "wheel"),
+        ("Front right wheel", "wheel_front_right.stl", "wheel"),
+        ("Rear left wheel", "wheel_rear_left.stl", "wheel"),
+        ("Rear right wheel", "wheel_rear_right.stl", "wheel"),
+    ]
     if wing:
-        # A closed, tilted wing-shaped prism; a demonstration, not an optimized aerofoil.
-        shape = prism([(1.48, 1.48), (1.49, 1.52), (1.88, 1.59), (1.90, 1.57)], 1.95)
-        pieces.append(("Rear wing", shape, "body", None))
+        specs.append(("Rear wing", "rear_wing.stl", "body"))
+    pieces = []
+    for name, filename, role in specs:
+        mesh = trimesh.load_mesh(SAMPLE_DIR / filename, process=True)
+        wheel = None
+        if role == "wheel":
+            lo, hi = mesh.bounds
+            center = ((lo + hi) / 2.0).tolist()
+            radius = float((hi[2] - lo[2]) / 2.0)
+            wheel = dict(center=center, radius=radius)
+        pieces.append((name, mesh, role, wheel))
     return persist_parts(folder, pieces)
 
 

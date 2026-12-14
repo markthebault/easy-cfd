@@ -8,7 +8,7 @@ test('imported MX-5 and thin wing: actual friction and balance screenshots',asyn
   const model=catalogue.models.find((m:{id:string})=>m.id==='mx5-kit-wing');
   const files=await Promise.all(model.parts.filter((p:{active?:boolean})=>p.active!==false).map(async(p:{file:string;name:string;role:string})=>({role:p.role,name:p.name+'.stl',mimeType:'model/stl',buffer:await readFile(resolve('../.easycfd/runs',model.geometryRun,'geometry',p.file))})));
   await page.goto('/');await page.getByTestId('try-sample').click();
-  await expect(page.getByText('536 triangles')).toBeVisible();
+  await expect(page.getByText('61,118 triangles')).toBeVisible();
   const base=files.filter(f=>f.role==='wheel' || /body/i.test(f.name));
   await page.locator('input[type=file]').last().setInputFiles(base);
   await page.waitForFunction(()=>(window as any).__easycfd.app.get().design?.source.kind==='files' && !(window as any).__easycfd.app.get().busy);

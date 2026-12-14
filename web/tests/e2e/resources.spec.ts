@@ -6,7 +6,7 @@ test("browser OpenFOAM cancellation and UI response under a real worker workload
 }) => {
   await page.goto("/");
   await page.getByTestId("try-sample").click();
-  await expect(page.getByText("536 triangles")).toBeVisible();
+  await expect(page.getByText("61,118 triangles")).toBeVisible();
   await page
     .getByText("I checked size, orientation, wheels and clearance.")
     .click();

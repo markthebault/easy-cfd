@@ -1,8 +1,9 @@
-// Built-in demonstration car, identical in dimensions to the OpenFOAM app's sample:
-// a convex body of revolution-free profile extruded across the width, four cylindrical wheels
-// with a 1 cm road gap, and an optional free-standing rear wing. Nose toward −X, metres.
+// Built-in default car: Porsche 718 Cayman GT4 RS (982), prepared in Blender as watertight
+// binary STLs (metres, nose toward −X, +Z up, 1 cm road gap), with four separate tire envelopes
+// and an optional swan-neck rear wing.
 
 import type { Vec3 } from "../solver/types";
+import { parseSTL } from "./stl";
 
 type P2 = [number, number];
 
@@ -79,6 +80,65 @@ export interface SamplePart {
   role: "body" | "wheel";
   positions: Float32Array;
   wheel?: { center: Vec3; radius: number };
+}
+
+const GT4RS_SPECS: { name: string; file: string; role: "body" | "wheel"; wingOnly?: boolean }[] = [
+  { name: "Body", file: "body.stl", role: "body" },
+  { name: "Front left wheel", file: "wheel_front_left.stl", role: "wheel" },
+  { name: "Front right wheel", file: "wheel_front_right.stl", role: "wheel" },
+  { name: "Rear left wheel", file: "wheel_rear_left.stl", role: "wheel" },
+  { name: "Rear right wheel", file: "wheel_rear_right.stl", role: "wheel" },
+  { name: "Rear wing", file: "rear_wing.stl", role: "body", wingOnly: true },
+];
+
+const stlCache = new Map<string, Promise<Float32Array>>();
+
+function wheelMeta(positions: Float32Array): { center: Vec3; radius: number } {
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) {
+    for (let c = 0; c < 3; c++) {
+      const v = positions[i + c];
+      if (v < lo[c]) lo[c] = v;
+      if (v > hi[c]) hi[c] = v;
+    }
+  }
+  return {
+    center: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
+    radius: Math.max(0.01, (hi[2] - lo[2]) / 2),
+  };
+}
+
+function fetchSampleSTL(file: string): Promise<Float32Array> {
+  let pending = stlCache.get(file);
+  if (!pending) {
+    const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
+    const url = `${base.endsWith("/") ? base : `${base}/`}sample/${file}`;
+    pending = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`Failed to load sample geometry (${file}: HTTP ${r.status})`);
+        return r.arrayBuffer();
+      })
+      .then((buf) => parseSTL(buf));
+    stlCache.set(file, pending);
+  }
+  return pending;
+}
+
+/** Load the built-in Porsche 718 Cayman GT4 RS sample car (cached in memory after first fetch). */
+export async function loadSampleCar(wing = false): Promise<SamplePart[]> {
+  if (typeof fetch !== "function") return sampleCar(wing);
+  const specs = GT4RS_SPECS.filter((s) => wing || !s.wingOnly);
+  const meshes = await Promise.all(specs.map((s) => fetchSampleSTL(s.file)));
+  return specs.map((s, i) => {
+    const positions = meshes[i];
+    return {
+      name: s.name,
+      role: s.role,
+      positions,
+      ...(s.role === "wheel" ? { wheel: wheelMeta(positions) } : {}),
+    };
+  });
 }
 
 export function sampleCar(wing = false): SamplePart[] {
