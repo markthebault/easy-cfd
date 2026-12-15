@@ -124,7 +124,7 @@ function Options({ layer, viz, field, particles, stageIds, forces, driving, anim
           ]}
           onChange={setAxis}
         />
-        <Slider label="Position" min={lo} max={hi} step={(hi - lo) / 400 || 0.01} value={Math.min(hi, Math.max(lo, viz.slicePos))} display={`${"XYZ"[viz.sliceAxis]} = ${viz.slicePos.toFixed(2)} m`} onChange={(v) => setViz({ slicePos: v })} />
+        <Slider label="Position" min={lo} max={hi} step={(hi - lo) / 400 || 0.01} value={Math.min(hi, Math.max(lo, viz.slicePos))} display={`${"XYZ"[viz.sliceAxis]} = ${viz.slicePos.toFixed(2)} m`} onChange={(v) => setViz({ scan: false, slicePos: v })} />
         </>}
         <Segmented<SliceField>
           size="sm"
@@ -242,6 +242,13 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
     setFocus(on ? l : focus === l ? null : focus);
   };
   const shownFocus = focus && (focus === "surface" || focus === "forces" || focus === "pressureCloud" || viz[focus]) ? focus : null;
+  const editingStream = shownFocus === "streamlines" && !picker;
+  useEffect(() => {
+    if (!editingStream) return;
+    const visibleStages = (props.stageIds ?? ["main"]).map(id => stages[id]);
+    for (const stage of visibleStages) stage?.showStreamHandle(true);
+    return () => { for (const stage of visibleStages) stage?.showStreamHandle(false); };
+  }, [editingStream, props.stageIds]);
   const animated = viz.animation || viz.motion || viz.windDirection || viz.smoke || viz.surfaceFlow || (viz.slice && viz.sliceTracers) || (viz.streamlines && viz.stream.animate);
   const active = activeAnalysis(viz);
   const current = ANALYSES.find(a => a.id === active);
@@ -263,7 +270,7 @@ export function VizDock(props: { animation?: FlowAnimation; field: VizField | nu
           onClick={() => { setLayers(false); if (picker) closePicker(); else setPicker(true); }}>
           <Grid2X2 size={17} /><span>Explore airflow</span><ChevronUp size={14} />
         </button>
-        <span className="analysis-current">{current?.title ?? "Custom layers"}</span>
+        <span className="analysis-current">{viz.scan ? "Wake scan" : current?.title ?? "Custom layers"}</span>
         {current && !picker && <button className="icon-btn" aria-label="View settings" title="View settings"
           onClick={() => { setLayers(false); setFocus(shownFocus ? null : current.layer); }}><SlidersHorizontal size={17}/></button>}
         <button className="icon-btn layers-open" aria-label="Visualisation layers" aria-expanded={layers}

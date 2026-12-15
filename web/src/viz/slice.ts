@@ -32,6 +32,8 @@ export class Slice {
         uQ: { value: 1 },
         uSolid: { value: new THREE.Color(0x3a3d44) },
         uOpacity: { value: 0.94 },
+        uScan: { value: false },
+        uWindow: { value: new THREE.Vector4() },
         uCutFace: { value: true },
         uSmoke: { value: null },
         uSmokeEnabled: { value: false },
@@ -40,8 +42,10 @@ export class Slice {
         uSmokeSize: { value: new THREE.Vector3(1, 1, 1) },
       },
       vertexShader: /* glsl */ `
+        varying vec2 vUV;
         varying vec3 vWorld;
         void main() {
+          vUV = uv;
           vec4 w = modelMatrix * vec4(position, 1.0);
           vWorld = w.xyz;
           gl_Position = projectionMatrix * viewMatrix * w;
@@ -55,12 +59,15 @@ export class Slice {
         uniform float uQ;
         uniform vec3 uSolid;
         uniform float uOpacity;
+        uniform bool uScan;
+        uniform vec4 uWindow;
         uniform bool uCutFace;
         uniform sampler2D uSmoke;
         uniform bool uSmokeEnabled;
         uniform int uSmokeAxis;
         uniform vec3 uSmokeMin;
         uniform vec3 uSmokeSize;
+        varying vec2 vUV;
         varying vec3 vWorld;
         void main() {
           vec4 a = velocityFrameAt(vWorld);
@@ -97,7 +104,18 @@ export class Slice {
           float bands = t * 12.0;
           float line = abs(fract(bands - 0.5) - 0.5) / max(fwidth(bands), 1e-4);
           col *= mix(0.82, 1.0, smoothstep(0.0, 1.2, line));
-          gl_FragColor = vec4(col, uOpacity);
+          float opacity = uOpacity;
+          if (uScan) {
+            vec2 edges = min(vUV,1.-vUV) / max(fwidth(vUV),vec2(.0001));
+            float border = 1.-smoothstep(.2,1.3,min(edges.x,edges.y));
+            // The rectangle matches the fixed width and height used for the section mean.
+            vec2 margins = min(vWorld.yz-uWindow.xy,uWindow.zw-vWorld.yz) / max(fwidth(vWorld.yz),vec2(.0001));
+            float inset = min(margins.x,margins.y);
+            float frame = 1.-smoothstep(.4,1.35,abs(inset));
+            col = mix(col, vec3(.83,1.,.98), max(frame,border));
+            opacity = max(frame, max(.6*border, mix(.31,.98,smoothstep(-1.,1.,inset))));
+          }
+          gl_FragColor = vec4(col, opacity);
           #include <colorspace_fragment>
         }`,
       side: THREE.DoubleSide,

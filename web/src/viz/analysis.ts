@@ -24,7 +24,7 @@ export function analysisPreset(mode: AnalysisMode, v: VizSettings, f: VizField, 
   const { low, high } = bounds;
   const L = high[0] - low[0], W = high[1] - low[1], H = high[2] - low[2];
   const clamp = (value: number, axis: number) => Math.min(f.origin[axis] + f.spacing[axis] * (f.dims[axis] - 1), Math.max(f.origin[axis], value));
-  const reset: Partial<VizSettings> = { friction: false, surface: false, surfaceFlow: false, smoke: false, streamlines: false, slice: false, wake: false, pressureCloud: false, forces: false, animation: false };
+  const reset: Partial<VizSettings> = { scan: false, friction: false, surface: false, surfaceFlow: false, smoke: false, streamlines: false, slice: false, wake: false, pressureCloud: false, forces: false, animation: false };
   if (mode === "friction") return { ...reset, friction: true };
   if (mode === "pressure") return { ...reset, surface: true };
   if (mode === "clouds") return { ...reset, pressureCloud: true };
@@ -62,4 +62,13 @@ export function activeAnalysis(v: VizSettings): AnalysisMode | null {
   if (v.surfaceFlow) return "surfaceFlow";
   if (v.surface) return "pressure";
   return null;
+}
+
+/** The initial results view and the return from a scan share the same moving trails. */
+export function animatedOverview(v: VizSettings, field: VizField, bounds: { low: number[]; high: number[] }): VizSettings {
+  const overview = analysisPreset("overview", v, field, bounds);
+  return {
+    ...v, ...overview, motion: v.motion, windDirection: v.windDirection,
+    stream: { ...overview.stream!, animate: true, thickness: .85, count: 30 },
+  };
 }

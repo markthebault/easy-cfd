@@ -9,6 +9,7 @@ import { exportCSV, exportJSON, exportPNG, startCompare } from "../store/runs";
 import type { LoadedRun } from "../store/types";
 import { AeroBalancePanel } from "./AeroBalancePanel";
 import { TyreLoadPanel } from "./TyreLoadPanel";
+import { WakeScan } from "./WakeScan";
 import { ForceChart } from "./ForceChart";
 import { StatsTable } from "./StatsTable";
 import { ITERATIONS } from "./historyUnit";
@@ -112,6 +113,7 @@ function GroupForces({ run }: { run: LoadedRun }) {
 }
 
 export function ResultsPanel() {
+  const pressureVisible = useStore(app, s => s.viz.surface && !s.viz.slice && !s.viz.friction);
   const run = useStore(app, (s) => s.run);
   const runs = useStore(app, (s) => s.runs);
   const design = useStore(app, (s) => s.design);
@@ -125,6 +127,7 @@ export function ResultsPanel() {
   const win = pick ?? unit.choices[0];
   const avgFrom = of ? of.iterations - of.averagingIterations : r.provenance?.averaging.start;
   const [x0, x1, y0, y1, , z1] = r.domain;
+  const power = r.drag * doc.settings.speed_kmh / 3600;
   const others = runs.filter((x) => x.id !== doc.id);
 
   return (
@@ -145,7 +148,16 @@ export function ResultsPanel() {
         {groupsLine(doc.geometry) && <p className="small groups-line" data-testid="run-groups">Groups: {groupsLine(doc.geometry)}</p>}
       </div>
 
+      <WakeScan run={run} />
+      <div className="drag-power">
+        <span>Power to overcome drag</span>
+        <strong>{fmt(power, 1)} <small>kW</small></strong>
+        <p>At {fmt(doc.settings.speed_kmh, 0)} km/h, drag opposes the car with {fmtInt(r.drag)} N.</p>
+      </div>
       <Headline run={run} />
+      {pressureVisible && run.surface?.some(Boolean) && <div className="pressure-key">
+        <span><i/> Suction</span><span><i/> Pressure</span><small>Tap the car to inspect</small>
+      </div>}
       <div className="actions">
         <div className="row gap-s wrap">
           <button className="btn ghost sm" onClick={() => exportJSON(doc)}><FileJson size={15} /> JSON</button>

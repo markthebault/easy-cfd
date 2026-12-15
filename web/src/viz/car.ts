@@ -103,7 +103,7 @@ export function divergingT(v: number, lo: number, hi: number): number {
  * Vertex colours for Cp. Coincident vertices are averaged (the solver samples each triangle
  * corner separately) so the colour is continuous; vertices without data stay neutral grey.
  */
-export function applyPressureColors(pos: Float32Array, cp: Float32Array | null, range: [number, number]): THREE.BufferAttribute | null {
+export function applyPressureColors(pos: Float32Array, cp: Float32Array | null, range: [number, number], samples?: Float32Array): THREE.BufferAttribute | null {
   const entry = cache.get(pos);
   if (!entry || !cp || cp.length !== pos.length / 3) return null;
   const { group, groups } = entry.weld;
@@ -119,6 +119,7 @@ export function applyPressureColors(pos: Float32Array, cp: Float32Array | null, 
   const rgb: [number, number, number] = [0, 0, 0];
   for (let v = 0; v < cp.length; v++) {
     const g = group[v];
+    if (samples) samples[v] = cnt[g] ? sum[g] / cnt[g] : NaN;
     if (!cnt[g]) {
       colors.set([0.42, 0.42, 0.42], v * 3);
       continue;

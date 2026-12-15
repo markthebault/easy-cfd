@@ -100,6 +100,7 @@ attribute vec2 aRef;
 varying float vSpeed;
 varying float vAlpha;
 varying float vSide;
+varying float vHead;
 vec4 historyPosition(float segment) {
   ${Array.from({length:SEGMENTS}, (_,i)=>`if (segment < ${i + 1}.5) return texture2D(uHistory${i}, aRef);`).join("\n")}
   return texture2D(uHistory${SEGMENTS - 1}, aRef);
@@ -109,6 +110,7 @@ void main() {
   float age = s.w;
   vAlpha = 0.0;
   vSide = aSide;
+  vHead = 1.0 - aSeg / float(${SEGMENTS});
   vSpeed = 0.0;
   if (age <= 0.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float trail = min(uTrail, age);
@@ -137,7 +139,7 @@ void main() {
   vec2 d = s1 - s0;
   d = length(d) < 1e-4 ? vec2(1.0, 0.0) : normalize(d);
   float taper = 1.0 - aSeg / float(${SEGMENTS});
-  float w = uWidth * (0.3 + 0.7 * taper);
+  float w = uWidth * (.25 + .48*taper + .65*pow(taper, 8.));
   c0.xy += vec2(-d.y, d.x) * aSide * w / uViewport * c0.w;
   gl_Position = c0;
   float life = lifeOf(aRef, uLife);
@@ -156,11 +158,16 @@ uniform bool uContrast;
 varying float vSpeed;
 varying float vAlpha;
 varying float vSide;
+varying float vHead;
 void main() {
   float edge = 1.0 - vSide * vSide;
   vec3 col = uMono ? uMonoColor : texture2D(uMap, vec2(clamp(vSpeed / uSpeedMax, 0.0, 1.0), 0.5)).rgb;
   if (uContrast) col = mix(vec3(1.0), vec3(0.015, 0.025, 0.045), smoothstep(0.2, 0.65, abs(vSide)));
-  gl_FragColor = vec4(col, vAlpha * uOpacity * edge);
+  // Narrow, fading tails with a bright leading edge distinguish flow direction.
+  float head = smoothstep(.78,1.,vHead);
+  float core = exp(-vSide*vSide*5.);
+  float weight = uMono ? edge : edge * (.24 + .82*core + head*1.6);
+  gl_FragColor = vec4(col, vAlpha * uOpacity * weight);
   if (gl_FragColor.a < 0.003) discard;
   #include <colorspace_fragment>
 }

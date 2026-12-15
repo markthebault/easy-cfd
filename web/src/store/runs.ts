@@ -1,3 +1,4 @@
+import { animatedOverview } from "../viz/analysis";
 import { computeLease } from "../engine/computeLease";
 import { OPENFOAM_COMING_SOON } from "../engine/features";
 import { backendAvailable } from "../engine/connection";
@@ -26,6 +27,16 @@ function patchLive(p: Partial<LiveState>) {
   app.set((s) => (s.live ? { live: { ...s.live, ...p } } : {}));
 }
 
+function resultView(parts: Part[], field: VizField | null, surface?: (SurfaceSample | null)[] | null) {
+  const viz = app.get().viz;
+  if (!parts.length) return viz;
+  const bounds = partsBounds(parts);
+  const base = vizForCar(viz, bounds.low, bounds.high);
+  if (!field || !surface?.some(Boolean) || !base.surface || base.slice || base.friction || base.surfaceFlow ||
+      base.forces || base.pressureCloud || base.wake || (!base.smoke && base.stream.layout !== "overview")) return base;
+  return animatedOverview(base, field, bounds);
+}
+
 /** Save a finished run (either engine) in the browser and show it. */
 export async function saveAndShow(doc: RunDoc, enabled: Part[], field: VizField | null, surface: SurfaceSample[] | null, animation?: FlowAnimation, shouldShow: () => boolean = () => true) {
   doc = detectRunAxles(doc, enabled);
@@ -42,7 +53,7 @@ export async function saveAndShow(doc: RunDoc, enabled: Part[], field: VizField 
   refreshLists();
   if (!shouldShow()) return;
   const ranges = computeRanges(field, surface, doc.result.freestream, doc.settings.density);
-  app.set({ view: "results", live: null, run: { doc, parts: enabled, field, surface, ranges, animation, animationRanges: animation ? animationRanges(animation, doc.settings.density) : undefined } });
+  app.set({ view: "results", live: null, viz: resultView(enabled, field, surface), run: { doc, parts: enabled, field, surface, ranges, animation, animationRanges: animation ? animationRanges(animation, doc.settings.density) : undefined } });
 }
 
 /** Add a separately versioned weight assessment without changing the original CFD snapshot. */
@@ -181,8 +192,7 @@ export async function openRun(id: string) {
   app.set({ busy: "Opening run…", library: false });
   try {
     const run = await loadRun(id);
-    const { low, high } = partsBounds(run.parts);
-    app.set((s) => ({ run, view: "results", compare: null, busy: null, viz: run.parts.length ? vizForCar(s.viz, low, high) : s.viz }));
+    app.set({ run, view: "results", compare: null, busy: null, viz: resultView(run.parts, run.field, run.surface) });
     if (run.notice) toast(run.notice);
   } catch (e) {
     app.set({ busy: null });

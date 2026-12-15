@@ -19,7 +19,7 @@ import { mapTexture, sample as mapColor, type MapName } from "./colormap";
 import { totalPressureCoefficient, wakeGeometry, wakeMaterial, type WakeColor } from "./wake";
 import { pressureCloudGeometry, pressureCloudMaterial, pressureCoefficients } from "./pressureCloud";
 import { drivingVelocity, MOTION_TIME_SCALE, rollingAngle, type DrivingConditions } from "./driving";
-import { ShapeSmokePreview } from "./previewSmoke";
+import { ShapeSmokePreview, type WindMode } from "./previewSmoke";
 import type { Axles } from "../solver/types";
 import { GT4RS_FILE } from "../geometry/gt4rs";
 import type { Part } from "../geometry/model";
@@ -46,6 +46,8 @@ export interface StagePart {
 }
 
 export interface VizSettings {
+  scan?: boolean;
+  windMode?: WindMode;
   finish?: string;
   meshView?: boolean;
   orbit?: boolean;
@@ -193,10 +195,13 @@ export class Stage {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.75;
+    this.scene.environmentIntensity = 0.67;
     pmrem.dispose();
 
-    this.sun.position.set(-3, -4, 10);
+    this.sun.position.set(-4, -6, 9);
+    const rim = new THREE.DirectionalLight(0xc3e6ff, 2.1);
+    rim.position.set(1, 4, 2);
+    this.scene.add(rim);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0005;
@@ -268,31 +273,39 @@ export class Stage {
   setTheme(dark: boolean) {
     this.dark = dark;
     const c = document.createElement("canvas");
-    c.width = 4;
+    c.width = 512;
     c.height = 256;
     const ctx = c.getContext("2d")!;
     const g = ctx.createLinearGradient(0, 0, 0, 256);
     if (dark) {
-      g.addColorStop(0, "#040912");
-      g.addColorStop(.21, "#0b192e");
-      g.addColorStop(.45, "#1d3b55");
-      g.addColorStop(.7, "#0a1929");
-      g.addColorStop(1, "#04080f");
+      g.addColorStop(0, "#06090e");
+      g.addColorStop(.21, "#101722");
+      g.addColorStop(.45, "#34475b");
+      g.addColorStop(.7, "#0e141e");
+      g.addColorStop(1, "#06090c");
     } else {
       g.addColorStop(0, "#f5f7fa");
       g.addColorStop(0.55, "#e9edf2");
       g.addColorStop(1, "#dfe4ea");
     }
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 4, 256);
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (dark) {
+      const softbox = ctx.createRadialGradient(302,111,12,302,111,280);
+      softbox.addColorStop(0, "#accfff44");
+      softbox.addColorStop(.43, "#54749b1c");
+      softbox.addColorStop(1, "#020408a6");
+      ctx.fillStyle = softbox;
+      ctx.fillRect(0,0,c.width,c.height);
+    }
     const old = this.scene.background as THREE.Texture | null;
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     this.scene.background = tex;
     old?.dispose?.();
     const u = this.road.material.uniforms;
-    (u.uColor.value as THREE.Color).set(dark ? 0x08101c : 0xe3e7ec);
-    (u.uLine.value as THREE.Color).set(dark ? 0x23415c : 0xb6cbdc);
+    (u.uColor.value as THREE.Color).set(dark ? 0x0b1017 : 0xe3e7ec);
+    (u.uLine.value as THREE.Color).set(dark ? 0x415873 : 0xb6cbdc);
     (this.shadowCatcher.material as THREE.ShadowMaterial).opacity = dark ? 0.5 : 0.22;
     this.slice.uniforms.uSolid.value.set(dark ? 0x3a3d44 : 0x8a8f98);
     for (const p of [this.smoke, this.tracers]) {
@@ -314,7 +327,7 @@ export class Stage {
     // Screen-sized labels collide on narrow screens; the road arrow alone shows the airflow there.
     this.renderer.setSize(w, h, false);
     const ratio = this.renderer.getPixelRatio();
-    if (this.smoke) this.smoke.uniforms.uWidth.value = 1.5 * ratio;
+    if (this.smoke) this.smoke.uniforms.uWidth.value = 2.45 * ratio;
     if (this.tracers) this.tracers.uniforms.uWidth.value = 1.1 * ratio;
     const { left, bottom, top } = this.insets;
     // Render a window of a larger virtual image so the car centres in the uncovered area.
@@ -333,7 +346,7 @@ export class Stage {
     this.resizeLabels();
   }
 
-  private lastFit: { view: ViewName; fitBox: boolean; flow: boolean | "overview"; forces: boolean; state: CameraState } | null = null;
+  private lastFit: { view: ViewName; fitBox: boolean; flow: boolean | "overview" | "scan"; forces: boolean; state: CameraState } | null = null;
 
   private sameCamera(s: CameraState) {
     const c = this.cameraState();
@@ -504,7 +517,7 @@ export class Stage {
     this.dirty = true;
   }
 
-  private viewState(view: ViewName, fitBox = false, flow: boolean | "overview" = false, forces = false): CameraState {
+  private viewState(view: ViewName, fitBox = false, flow: boolean | "overview" | "scan" = false, forces = false): CameraState {
     let b = fitBox && this.box ? new THREE.Box3().setFromObject(this.box) : this.bounds;
     if (flow) {
       // Car plus the near wake, for section planes.
@@ -513,6 +526,12 @@ export class Stage {
       b.min.x -= 0.25 * L;
       b.max.x += 1.1 * L;
       b.max.z += 0.2 * L;
+      if (flow === "scan" && this.field) {
+        const { min, max } = fieldBox(this.field);
+        b = this.bounds.clone();
+        b.expandByPoint(new THREE.Vector3(Math.min(max.x, b.max.x+L), min.y, min.z));
+        b.expandByPoint(new THREE.Vector3(b.max.x, max.y, max.z));
+      }
       if (flow === "overview") {
         b = this.bounds.clone();
         b.min.x -= 0.22 * L;
@@ -544,10 +563,10 @@ export class Stage {
       side: [0, -1, 0.08],
       top: [0, -0.02, 1],
       bottom: [1, -1, -0.85],
-      iso: [-.97, -1.78, .45],
+      iso: [-1.12, -1.86, .48],
     };
-    const d = new THREE.Vector3(...dir[view]).normalize();
-    if (this.previewOnly || flow === "overview" || (!flow && !forces && !fitBox && (top || bottom))) {
+    const d = flow === "scan" ? new THREE.Vector3(.62,-1,.37).normalize() : new THREE.Vector3(...dir[view]).normalize();
+    if (this.previewOnly || flow === "scan" || flow === "overview" || (!flow && !forces && !fitBox && (top || bottom))) {
       // Fit the projected box, rather than a sphere that leaves a wide side view tiny.
       const right = new THREE.Vector3().crossVectors(d, this.camera.up).normalize();
       const up = new THREE.Vector3().crossVectors(right, d).normalize();
@@ -556,13 +575,13 @@ export class Stage {
         const p = new THREE.Vector3(x - target[0], y - target[1], z - target[2]);
         D = Math.max(D, Math.abs(p.dot(right)) / Math.tan(visH / 2) + p.dot(d), Math.abs(p.dot(up)) / Math.tan(visV / 2) + p.dot(d));
       }
-      D *= this.previewOnly ? 1.13 : 1.06;
+      D *= this.previewOnly ? 1.14 : 1.06;
     }
     d.multiplyScalar(D);
     return { position: [target[0] + d.x, target[1] + d.y, target[2] + d.z], target };
   }
 
-  setView(view: ViewName, animate = true, fitBox = false, flow: boolean | "overview" = false, forces = false) {
+  setView(view: ViewName, animate = true, fitBox = false, flow: boolean | "overview" | "scan" = false, forces = false) {
     const to = this.viewState(view, fitBox, flow, forces);
     this.lastFit = { view, fitBox, flow, forces, state: to };
     if (!animate) {
@@ -661,7 +680,7 @@ export class Stage {
 
   private updateCarLook() {
     const surface = !!this.viz?.surface;
-    const ghost = !!this.viz?.slice && !this.viz?.animation && !!this.field;
+    const ghost = !!this.viz?.slice && !this.viz?.scan && !this.viz?.animation && !!this.field;
     for (const m of this.carGroup.children as THREE.Mesh[]) {
       const p = this.parts.find((q) => q.id === m.userData.partId);
       if (!p) continue;
@@ -673,7 +692,10 @@ export class Stage {
         const max = this.viz?.frictionMax ?? (this.viz?.frictionUnit === "Cf" ? this.ranges?.cf?.[1] : this.ranges?.friction?.[1]) ?? 1;
         const key = `${this.cpRange[0]}:${this.cpRange[1]}:${wantFriction}:${this.viz?.frictionUnit}:${max}`;
         if (geo.userData.cpFor !== p.cp || geo.userData.cpKey !== key) {
-          const colors = wantFriction ? applyStressColors(p.wallStress!,p.stressValid,max,this.viz?.frictionUnit === "Cf" ? p.stressQ ?? 1 : 1) : applyPressureColors(p.positions, p.cp ?? null, this.cpRange);
+          // Interpolate the same welded values that drive the surface colours.
+          const samples = wantFriction ? undefined : new Float32Array(p.positions.length / 3);
+          const colors = wantFriction ? applyStressColors(p.wallStress!,p.stressValid,max,this.viz?.frictionUnit === "Cf" ? p.stressQ ?? 1 : 1) : applyPressureColors(p.positions, p.cp ?? null, this.cpRange, samples);
+          geo.userData.pressure = samples;
           if (colors) geo.setAttribute("color", colors);
           geo.userData.cpFor = p.cp;
           geo.userData.cpKey = key;
@@ -688,14 +710,14 @@ export class Stage {
         mat = this.paint(p, geo);
         m.material = mat;
       }
-      if (!wantCp && p.role === "body") mat.color.set(p.file === GT4RS_FILE && p.name === "Rear wing" ? "#333942" : this.viz?.finish ?? "#f97b21");
+      if (!wantCp && p.role === "body") mat.color.set(p.file === GT4RS_FILE && p.name === "Rear wing" ? "#333942" : this.viz?.finish ?? "#ff541a");
       mat.wireframe = !!this.viz?.meshView && !this.field && !wantCp;
       const opacity = !p.enabled ? 0.12 : ghost ? 0.22 : 1;
       mat.transparent = opacity < 1;
       mat.opacity = opacity;
       mat.depthWrite = opacity >= 1;
       mat.needsUpdate = true;
-      for (const trim of m.children) trim.visible = p.enabled && !wantCp && !mat.wireframe && !this.field;
+      for (const trim of m.children) trim.visible = p.enabled && !wantCp && !mat.wireframe && (!this.field || !!this.viz?.scan);
       m.castShadow = p.enabled && opacity >= 1;
       m.renderOrder = opacity < 1 ? 6 : 0;
     }
@@ -873,6 +895,11 @@ export class Stage {
       if (f) { const { min, max } = fieldBox(f); this.slice.setField(this.fieldGPU, min, max); this.tracers?.setField(this.fieldGPU, f.freestream); }
     }
     this.slice.mesh.visible = on(v?.slice) && (!v?.animation || !!this.animation);
+    this.slice.uniforms.uScan.value = !!v?.scan;
+    if (v?.scan) {
+      const {min, max} = this.bounds;
+      this.slice.uniforms.uWindow.value.set(min.y, min.z, max.y, max.z);
+    }
     this.slice.uniforms.uCutFace.value = !(v?.animation && this.animation?.sections);
     this.slice.uniforms.uOpacity.value = v?.animation && this.animation?.sections ? 1 : 0.94;
     if (v && r && f) {
@@ -944,11 +971,13 @@ export class Stage {
 
   private applyDriving() {
     const v = this.viz, d = this.driving;
-    this.wind.group.visible = !!v?.windDirection && !!d && !this.field && this.parts.some(p => p.enabled && p.role === "body");
+    this.wind.group.visible = !!v?.windDirection && v.windMode !== "clean" && !!d && !this.field && this.parts.some(p => p.enabled && p.role === "body");
     this.road.material.uniforms.uDriving.value = !!v?.motion && !!d;
     this.wind.setYaw(d ? d.yaw_deg * Math.PI / 180 : 0);
-    this.wind.material.uniforms.uColor.value.set(this.dark ? 0x36dbff : 0x1966dc);
-    this.wind.material.uniforms.uOpacity.value = this.dark ? 0.046 : 0.029;
+    this.wind.material.uniforms.uColor.value.set(this.dark ? 0x5bffdc : 0x1966dc);
+    const particles = v?.windMode === "particles";
+    this.wind.material.uniforms.uParticles.value = particles ? 1 : 0;
+    this.wind.material.uniforms.uOpacity.value = particles ? 1 : .55;
     for (const w of this.wheelMotion) {
       const p = this.parts.find(p => p.id === w.id);
       const coloured = !!v?.surface && !!p?.cp;
@@ -989,7 +1018,7 @@ export class Stage {
     this.streamMat.uniforms.uMap.value = mapTexture(s.color ?? "speed");
     this.streamMat.uniforms.uShading.value = s.layout === "overview" ? 0.15 : 1;
     this.streamMat.uniforms.uAnimate.value = s.animate ? 1 : 0;
-    this.streamMat.uniforms.uPulse.value = (0.12 * f!.length) / f!.freestream;
+    this.streamMat.uniforms.uPulse.value = (0.29 * f!.length) / f!.freestream;
   }
 
   private updateOilFlow() {
@@ -1137,14 +1166,16 @@ export class Stage {
   // Draggable handles (smoke rake, streamline rake, slice)
   // -------------------------------------------------------------------------------------------
 
+  private editingStream = false;
+
+  showStreamHandle(show: boolean) {
+    this.editingStream = show;
+    this.updateHandles();
+    this.requestRender();
+  }
+
   private updateHandles() {
-    for (const h of this.handles)
-      h.object.traverse((x) => {
-        const m = x as THREE.Mesh;
-        m.geometry?.dispose();
-        (m.material as THREE.Material)?.dispose?.();
-      });
-    this.handleGroup.clear();
+    this.clearGroup(this.handleGroup);
     this.handles = [];
     const v = this.viz, f = this.field;
     if (!v || !f || !this.ranges) return;
@@ -1175,7 +1206,7 @@ export class Stage {
       this.handleGroup.add(g);
       this.handles.push({ name: "rake", object: k, axis: null });
     }
-    if (v.streamlines) {
+    if (v.streamlines && (this.editingStream || v.stream.layout !== "overview")) {
       const s = v.stream;
       const a = new THREE.Vector3(s.x, s.y, s.z), b = a.clone();
       if (s.orientation === "vertical") {
@@ -1192,7 +1223,7 @@ export class Stage {
       this.handleGroup.add(line, k);
       this.handles.push({ name: "stream", object: k, axis: null });
     }
-    if (v.slice && !(v.animation && this.animation?.sections)) {
+    if (v.slice && !v.scan && !(v.animation && this.animation?.sections)) {
       const { min, max } = fieldBox(f);
       const k = knob(this.dark ? 0xffffff : 0x333a44);
       const p = new THREE.Vector3().addVectors(min, max).multiplyScalar(0.5);
@@ -1205,6 +1236,22 @@ export class Stage {
       axis.setComponent(v.sliceAxis, 1);
       this.handles.push({ name: "slice", object: k, axis });
     }
+  }
+
+  inspectSurface(x: number, y: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const [hit] = this.raycaster.intersectObjects(this.carGroup.children, false);
+    if (!hit?.face || !(hit.object instanceof THREE.Mesh)) return;
+    const part = this.parts.find(p => p.id === hit.object.userData.partId);
+    if (!part?.enabled) return;
+    const { a, b, c } = hit.face;
+    const cp: Float32Array | undefined = hit.object.geometry.userData.pressure;
+    const weights = hit.barycoord;
+    const value = cp && weights ? cp[a]*weights.x + cp[b]*weights.y + cp[c]*weights.z : NaN;
+    return { x, y, name: part.name ?? part.id, triangles: part.positions.length / 9,
+      radius: part.wheel?.radius, cp: value, pressure: value * (this.ranges?.q ?? NaN) };
   }
 
   private ndc(e: PointerEvent): THREE.Vector2 {

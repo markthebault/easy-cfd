@@ -42,6 +42,14 @@ test("GT4 RS has closed geometry and runs in browser OpenFOAM", async ({page}) =
   await page.getByTestId("run").click();
   await expect(page.getByTestId("card-cd")).toBeVisible({timeout:240000});
   await expect(page.getByTestId("card-cd").locator(".card-value")).toHaveText(/^\d+\.\d{4}$/);
+  await expect(page.locator(".surface-readout")).toContainText("Pa");
+  await page.getByRole("button", {name:"Scan wake"}).click();
+  const distance = page.getByRole("slider", {name:"Behind the car"});
+  const before = await distance.getAttribute("aria-valuetext");
+  await distance.press("End");
+  await expect(distance).not.toHaveAttribute("aria-valuetext", before!);
+  await expect(page.locator(".wake-scan output strong")).toContainText("m/s");
+  await page.getByRole("button", {name:"Return to aero overview"}).click();
   await page.getByRole("button", {name:"Explore airflow"}).click();
   await page.getByTestId("analysis-overview").click();
   await page.getByRole("button", {name:"Close options"}).click();
