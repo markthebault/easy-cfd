@@ -29,6 +29,8 @@ function Guide() {
       </ol>
       <h3>Reading the results</h3>
       <ul className="guide">
+        <li>In <b>Aero overview</b>, tap the car to read local pressure in pascals and its pressure coefficient. Negative values indicate suction relative to the reference pressure.</li>
+        <li>Choose <b>Scan wake</b> and slide the plane away from the car. The readout compares the mean air speed inside the outlined rectangle with the inlet speed.</li>
         <li><b>Explore airflow</b> sets up a view and its camera. Vertical streamlines follow air over and under the car; horizontal streamlines follow air around its sides. Settings let you move the seed rake and change the number of lines.</li>
         <li><b>3D pressure clouds</b> mark equal static pressure in the air. Blue is suction and coral is positive pressure. Lower the threshold to reveal weaker regions. Surface flow shows near-wall direction, not friction stress; turbulent energy is not an acoustic noise level.</li>
         <li><b>Force arrows</b> show the saved average forces in newtons with a shared length scale. Their position is illustrative, not a measured centre of pressure.</li>
@@ -39,7 +41,7 @@ function Guide() {
       </ul>
       <h3>Controls</h3>
       <ul className="guide">
-        <li>The <b>Driving preview</b> shows five soft smoke streams bending over the body and around its sides, a moving road and tyre rotation. The smoke is a lightweight illustration of the shape and crosswind. Run a simulation for computed airflow. Road and wheels follow your Conditions settings; playback is slowed for viewing.</li>
+        <li>Adjust wind speed and yaw in the wind tunnel. Ribbons and particles illustrate the airflow. Choose <b>Run simulation</b> for a Quick run with the GT4 RS or <b>Edit setup</b> to change the car, road, tyres or mesh quality.</li>
         <li><b>Place wheels on ground</b> positions the car at road level with the 5 mm clearance needed for a run. <b>Lift car</b> raises it to 150 mm; enter a height for other positions, including 0 mm for exact contact in the preview. The body and all added parts move together.</li>
         <li><b>Expand view</b> hides the setup or results panel. Pause freezes smoke, road, tyres and computed flow together. Road &amp; tyres and Smoke switches control what is drawn; they do not change a saved run.</li>
         <li>Drag to orbit, right-drag or two-finger drag to pan, scroll to zoom. Orbit below the road or choose <b>Underbody</b> to inspect the floor and diffuser. The road fades out below the car. Click a face of the orientation cube to snap the camera.</li>
@@ -62,7 +64,7 @@ function Solver() {
         <li>The steady SIMPLE solver uses double precision. Forces and moments are averaged over the last 50 iterations. Force settling and residual convergence are reported separately.</li>
         <li>Browser OpenFOAM needs no solver server and keeps the geometry on this device. Keep the tab open while it runs. For advanced meshes and physical-time recordings, connect a token-protected backend URL in Run. Both engines use the same result views and browser library.</li>
         <li>Boundary conditions follow the OpenFOAM version of EasyCFD: fixed-velocity inlet, fixed-pressure outlet, free-stream sides, symmetric top, moving road, rotating wheels and wall functions.</li>
-        <li>Everything drawn comes from the solver: colours, smoke, streamlines and numbers are interpolated from computed cells. Points without nearby fluid show as grey.</li>
+        <li>In a completed run, colours, smoke and streamlines use the computed field. Points without nearby fluid show as grey.</li>
       </ul>
       <p>
         Results are meant for <b>design exploration</b>: comparing shapes and spotting trends. Light browser meshes do not establish physical aerodynamic accuracy. Browser tests and their limits are recorded in{" "}

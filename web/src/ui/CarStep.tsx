@@ -85,6 +85,10 @@ export function CarStep() {
         <input ref={replaceInput} type="file" hidden multiple accept=".stl,.obj,.glb,.gltf" onChange={(e) => { importFiles([...(e.target.files ?? [])], false); e.target.value = ""; }} />
       </div>
 
+      {report && !report.errors.length && !report.openParts.length && !report.warnings.length && <div className="model-check">
+        <span>Closed geometry</span><span>{parts.filter(p => p.enabled).length} parts</span>
+        <span>{parts.filter(p => p.enabled && p.role === "wheel").length} wheels</span>
+      </div>}
       <div className="dims" aria-label="Car dimensions">
         {(["Length", "Width", "Height"] as const).map((label, i) => (
           <div key={label} className="dim">
@@ -169,7 +173,7 @@ export function CarStep() {
     <div className="step-actions">
       <label className={`confirm ${confirmed ? "on" : ""}`}>
         <input type="checkbox" disabled={!!busy || !report} checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-        <span>I checked size, orientation, wheels and clearance.</span>
+        <span>{sample?.model === "gt4rs" && confirmed ? "Size, orientation, wheels and clearance checked." : "I checked size, orientation, wheels and clearance."}</span>
       </label>
       <button className="btn primary block" disabled={!canContinue} onClick={() => goStep("conditions")}>
         Continue to conditions <ArrowRight size={17} />

@@ -1,7 +1,7 @@
 import { parseSTL } from "./stl";
 
 export const GT4RS_FILE = "Porsche 718 Cayman GT4 RS";
-export const GT4RS_PAINT = "#267bff";
+export const GT4RS_PAINT = "#ff541a";
 
 const meshes = [
   ["body", "Body", 48746],

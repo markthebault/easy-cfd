@@ -255,7 +255,7 @@ function setDesign(d: DesignDoc, rebuildOpts?: Parameters<typeof rebuild>[0]) {
   return rebuild(rebuildOpts);
 }
 
-export async function loadGT4RS() {
+export async function loadGT4RS(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
   app.set({ busy: "Loading GT4 RS…" });
   try {
     await gt4rs(true);
@@ -266,7 +266,9 @@ export async function loadGT4RS() {
     app.set({ busy: null });
   }
   app.set({ step: "car", view: "setup", run: null, viz: { ...DEFAULT_VIZ, finish: GT4RS_PAINT } });
-  await setDesign(newDesignDoc(GT4RS_FILE, { kind: "sample", model: "gt4rs", wing: true }));
+  const design = newDesignDoc(GT4RS_FILE, { kind: "sample", model: "gt4rs", wing: true }, { ...DEFAULT_SETTINGS, ...wind });
+  await setDesign(design);
+  return design.id;
 }
 
 export async function loadGT() {
@@ -500,7 +502,11 @@ export async function deleteDesign(id: string) {
 // ---------------------------------------------------------------------------------------------
 
 export function setViz(patch: Partial<VizSettings>) {
-  app.set((s) => ({ viz: { ...s.viz, ...patch } }));
+  app.set(s => {
+    const viz = { ...s.viz, ...patch };
+    if (!viz.slice || viz.sliceAxis !== 0 || viz.sliceField !== "speed" || viz.animation) viz.scan = false;
+    return { viz };
+  });
 }
 
 /** Place rakes and the slice for a car of the given bounds; layer choices are kept. */
@@ -510,6 +516,8 @@ export function vizForCar(v: VizSettings, low: number[], high: number[]): VizSet
   const yc = (low[1] + high[1]) / 2;
   return {
     ...v,
+    ...(v.scan ? { surface: true, streamlines: true, slice: false } : {}),
+    scan: false,
     animation: false,
     rake: { x: low[0] - 0.14 * L, y: yc, z: zc, width: W * 0.9, height: H * 0.9 },
     stream: { ...v.stream, x: low[0] - 0.12 * L, y: yc + 0.02 * W, z: zc, length: v.stream.orientation === "vertical" ? H * 1.05 : W * 1.2 },

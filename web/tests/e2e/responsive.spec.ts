@@ -61,3 +61,15 @@ test("GT4 RS can retry a partial download on mobile without saving a broken desi
   await page.locator(".source-sample .toggle").tap();
   await expect(page.getByText("60,906 triangles")).toBeVisible();
 });
+
+test("the launch controls set the wind for an editable GT4 RS", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("slider", { name: "Wind speed" }).press("ArrowRight");
+  await page.getByRole("slider", { name: "Yaw" }).press("End");
+  const speed = 101 / 3.6 / Math.cos(20 * Math.PI / 180);
+  await expect(page.locator(".wind-metrics")).toContainText(speed.toFixed(1));
+  await expect(page.locator(".wind-metrics")).toContainText(String(Math.round(.5 * 1.225 * speed ** 2)));
+  await page.getByTestId("try-gt4rs").tap();
+  await expect(page.getByText("101 km/h · +20° crosswind")).toBeVisible();
+});

@@ -19,6 +19,7 @@ import { ResultsPanel } from "./ui/ResultsPanel";
 import { SetupPanel } from "./ui/SetupPanel";
 import { StageView, stages } from "./ui/StageView";
 import { VizDock } from "./ui/VizDock";
+import { SurfaceReadout } from "./ui/SurfaceReadout";
 import { DrivingDock } from "./ui/DrivingDock";
 
 const NONE: never[] = [];
@@ -157,6 +158,9 @@ export function App() {
             </aside>
           )}
           {hasPanel && <ViewBar />}
+          {hasPanel && (view === "setup" || (view === "results" && viz.surface && !viz.slice && !viz.friction && !!run?.surface?.some(Boolean))) &&
+            <SurfaceReadout key={content.key} pressure={view === "results"} left={insets.left} bottom={sheetHeight}
+              triangles={content.parts.reduce((n,p) => n + p.positions.length / 9, 0)} />}
           {hasPanel && driving && !content.field && <DrivingDock conditions={driving} focused={sceneFocus} onFocus={() => setSceneFocus(v => !v)} />}
           {content.field && <VizDock animation={view === "results" ? run?.animation : undefined} friction={!!content.surface?.some(s=>s?.stressValid?.some(v=>v===1))} field={content.field} particles={particles} surface={!!content.surface?.some(Boolean)} forces={view === "results" && run ? assessedResult(run.doc) : null} driving={driving} focused={sceneFocus} onFocus={() => setSceneFocus(v => !v)} />}
           {content.field && (

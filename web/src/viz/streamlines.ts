@@ -238,8 +238,8 @@ export function streamlineMaterial(): THREE.ShaderMaterial {
         float diff = 0.45 + 0.55 * max(dot(n, l), 0.0);
         float spec = pow(max(dot(reflect(-l, n), v), 0.0), 24.0) * 0.35;
         float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.25;
-        float phase = fract(vTof / uPulse - uTime);
-        float pulse = mix(1.0, 0.55 + 1.1 * smoothstep(0.75, 0.97, phase) * (1.0 - smoothstep(0.97, 1.0, phase)), uAnimate);
+        float phase = fract(uTime - vTof / uPulse);
+        float pulse = mix(1.0, 0.49 + 1.8 * exp(-phase*9.0) * smoothstep(0.,.025,phase), uAnimate);
         gl_FragColor = vec4(mix(base * pulse, base * diff * pulse + spec + rim, uShading), 1.0);
         #include <colorspace_fragment>
       }`,

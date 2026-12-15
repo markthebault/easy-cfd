@@ -112,8 +112,8 @@ export function studioFinish(mat: THREE.MeshPhysicalMaterial, gt: boolean, cente
         vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
         float strip = abs(abs(reflected.y) + reflected.z*.24 - .833);
         float glint = smoothstep(.56,.95,reflected.z);
-        vec3 source = vec3(.66,.83,1.) * (exp(-strip*47.)*.59 + glint*.12);
-        source += vec3(.025,.16,.34) * exp(-abs(reflected.z-.18)*15.);
+        vec3 source = vec3(.84,.9,1.) * (exp(-strip*47.)*.59 + glint*.12);
+        source += vec3(.14,.20,.25) * exp(-abs(reflected.z-.18)*22.);
         outgoingLight += source * pow(1.-roughnessFactor, 3.);
         #include <opaque_fragment>`);
   };
