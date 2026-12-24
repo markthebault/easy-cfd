@@ -1,0 +1,146 @@
+{
+  "all_ok": true,
+  "total_triangles": 251262,
+  "parts": {
+    "body.stl": {
+      "triangles": 239998,
+      "bytes": 11999984,
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 5.48615,
+      "components": 1,
+      "web_open_edges": 0,
+      "min_face_area": 3.950020994384107e-08,
+      "bounds": [
+        [
+          -1.01326,
+          -2.27466,
+          0.11474
+        ],
+        [
+          1.01299,
+          2.27481,
+          1.29439
+        ]
+      ],
+      "extents": [
+        2.02625,
+        4.54947,
+        1.17965
+      ],
+      "ok": true
+    },
+    "wheel_front_left.stl": {
+      "triangles": 2816,
+      "bytes": 140884,
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.09127,
+      "components": 1,
+      "web_open_edges": 0,
+      "min_face_area": 7.496589608143083e-05,
+      "bounds": [
+        [
+          0.6576,
+          -1.56457,
+          0.00194
+        ],
+        [
+          0.93967,
+          -0.87816,
+          0.68835
+        ]
+      ],
+      "extents": [
+        0.28207,
+        0.68641,
+        0.68641
+      ],
+      "ok": true
+    },
+    "wheel_front_right.stl": {
+      "triangles": 2816,
+      "bytes": 140884,
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.09127,
+      "components": 1,
+      "web_open_edges": 0,
+      "min_face_area": 7.496589608143083e-05,
+      "bounds": [
+        [
+          -0.93967,
+          -1.56457,
+          0.00194
+        ],
+        [
+          -0.6576,
+          -0.87816,
+          0.68835
+        ]
+      ],
+      "extents": [
+        0.28207,
+        0.68641,
+        0.68641
+      ],
+      "ok": true
+    },
+    "wheel_rear_left.stl": {
+      "triangles": 2816,
+      "bytes": 140884,
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.10401,
+      "components": 1,
+      "web_open_edges": 0,
+      "min_face_area": 7.965561307778753e-05,
+      "bounds": [
+        [
+          0.6222,
+          0.86046,
+          -0.0
+        ],
+        [
+          0.91634,
+          1.57625,
+          0.71579
+        ]
+      ],
+      "extents": [
+        0.29414,
+        0.71579,
+        0.71579
+      ],
+      "ok": true
+    },
+    "wheel_rear_right.stl": {
+      "triangles": 2816,
+      "bytes": 140884,
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.10401,
+      "components": 1,
+      "web_open_edges": 0,
+      "min_face_area": 7.965561307778753e-05,
+      "bounds": [
+        [
+          -0.91634,
+          0.86046,
+          -0.0
+        ],
+        [
+          -0.6222,
+          1.57625,
+          0.71579
+        ]
+      ],
+      "extents": [
+        0.29414,
+        0.71579,
+        0.71579
+      ],
+      "ok": true
+    }
+  }
+}
