@@ -55,11 +55,11 @@ test("GT4 RS can retry a partial download on mobile without saving a broken desi
   await expect(page.getByText(/Could not load GT4 RS body/)).toBeVisible();
   expect(await page.evaluate(() => (window as any).__easycfd.app.get().design)).toBeNull();
   await open.tap();
-  await expect(page.getByText("63,894 triangles")).toBeVisible();
+  await expect(page.getByText("118,216 triangles")).toBeVisible();
   const panel = page.locator(".step-body");
   expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.locator(".source-sample .toggle").tap();
-  await expect(page.getByText("60,906 triangles")).toBeVisible();
+  await expect(page.getByText("109,216 triangles")).toBeVisible();
 });
 
 test("the launch controls set the wind for an editable GT4 RS", async ({ page }) => {

@@ -681,8 +681,7 @@ export class Stage {
       clayMaterial(p.role),
       !!p.gt,
       origin,
-      wheel && (!!p.gt || p.file === PORSCHE911_FILE),
-      wheel && p.file === GT4RS_FILE,
+      wheel && (!!p.gt || p.file === PORSCHE911_FILE || p.file === GT4RS_FILE),
     );
   }
 

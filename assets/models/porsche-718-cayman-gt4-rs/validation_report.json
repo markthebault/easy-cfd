@@ -1,0 +1,283 @@
+{
+  "blender_frame": {
+    "body.stl": {
+      "triangles": 200000,
+      "bytes": 10000084,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 4.98219,
+      "bounds_min": [
+        -0.99864,
+        -2.22734,
+        0.08889
+      ],
+      "bounds_max": [
+        0.99868,
+        2.22752,
+        1.28321
+      ]
+    },
+    "rear_wing.stl": {
+      "triangles": 14000,
+      "bytes": 700084,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.0152,
+      "bounds_min": [
+        -0.7811,
+        1.59101,
+        0.8204
+      ],
+      "bounds_max": [
+        0.78056,
+        2.1703,
+        1.14482
+      ]
+    },
+    "wheel_front_left.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.08692,
+      "bounds_min": [
+        0.62336,
+        -1.50203,
+        0.00161
+      ],
+      "bounds_max": [
+        0.89345,
+        -0.81818,
+        0.68547
+      ]
+    },
+    "wheel_front_right.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.08692,
+      "bounds_min": [
+        -0.89345,
+        -1.50203,
+        0.00161
+      ],
+      "bounds_max": [
+        -0.62336,
+        -0.81818,
+        0.68547
+      ]
+    },
+    "wheel_rear_left.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.10857,
+      "bounds_min": [
+        0.58442,
+        0.96567,
+        -0.00032
+      ],
+      "bounds_max": [
+        0.90763,
+        1.65693,
+        0.69094
+      ]
+    },
+    "wheel_rear_right.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.10857,
+      "bounds_min": [
+        -0.90763,
+        0.96567,
+        -0.00032
+      ],
+      "bounds_max": [
+        -0.58442,
+        1.65693,
+        0.69094
+      ]
+    }
+  },
+  "web_frame": {
+    "body.stl": {
+      "triangles": 100000,
+      "bytes": 5000084,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 4.98194,
+      "bounds_min": [
+        -2.22742,
+        -0.99843,
+        0.09906
+      ],
+      "bounds_max": [
+        2.22742,
+        0.99843,
+        1.29353
+      ]
+    },
+    "rear_wing.stl": {
+      "triangles": 9000,
+      "bytes": 450084,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.01519,
+      "bounds_min": [
+        1.59099,
+        -0.7805,
+        0.83071
+      ],
+      "bounds_max": [
+        2.17022,
+        0.78115,
+        1.15514
+      ]
+    },
+    "wheel_front_left.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.08692,
+      "bounds_min": [
+        -1.50206,
+        -0.8934,
+        0.01193
+      ],
+      "bounds_max": [
+        -0.8182,
+        -0.62331,
+        0.69579
+      ]
+    },
+    "wheel_front_right.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.08692,
+      "bounds_min": [
+        -1.50206,
+        0.62342,
+        0.01193
+      ],
+      "bounds_max": [
+        -0.8182,
+        0.89351,
+        0.69579
+      ]
+    },
+    "wheel_rear_left.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.10857,
+      "bounds_min": [
+        0.96564,
+        -0.90758,
+        0.01
+      ],
+      "bounds_max": [
+        1.6569,
+        -0.58436,
+        0.70126
+      ]
+    },
+    "wheel_rear_right.stl": {
+      "triangles": 2304,
+      "bytes": 115284,
+      "watertight": true,
+      "winding_consistent": true,
+      "components": 1,
+      "easycfd_open_edges": 0,
+      "volume_m3": 0.10857,
+      "bounds_min": [
+        0.96564,
+        0.58448,
+        0.01
+      ],
+      "bounds_max": [
+        1.6569,
+        0.90769,
+        0.70126
+      ]
+    }
+  },
+  "web_offset_after_rz_m90": [
+    -2.3126602172851562e-05,
+    5.555152893066406e-05,
+    0.010318807520670817
+  ],
+  "fidelity": {
+    "body_200k_vs_original": {
+      "samples": 10000,
+      "median_mm": 0.012,
+      "p90_mm": 0.0442,
+      "p95_mm": 0.1856,
+      "p99_mm": 3.9624,
+      "normal_median_deg": 0.026,
+      "normal_p90_deg": 1.13
+    },
+    "body_100k_vs_original": {
+      "samples": 10000,
+      "median_mm": 0.0314,
+      "p90_mm": 0.183,
+      "p95_mm": 0.3128,
+      "p99_mm": 3.3263,
+      "normal_median_deg": 0.107,
+      "normal_p90_deg": 2.378
+    },
+    "wing_14k_vs_original": {
+      "samples": 5000,
+      "median_mm": 1.829,
+      "p90_mm": 2.4509,
+      "p95_mm": 2.9465,
+      "p99_mm": 3.3733,
+      "normal_median_deg": 2.117,
+      "normal_p90_deg": 14.752
+    },
+    "wing_9k_vs_original": {
+      "samples": 5000,
+      "median_mm": 1.828,
+      "p90_mm": 2.4384,
+      "p95_mm": 3.0254,
+      "p99_mm": 3.4194,
+      "normal_median_deg": 1.769,
+      "normal_p90_deg": 14.564
+    }
+  },
+  "wheel_clearances_mm": {
+    "FL": 17.7,
+    "FR": 19.15,
+    "RL": 21.04,
+    "RR": 20.86
+  }
+}

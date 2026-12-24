@@ -4,12 +4,12 @@ export const GT4RS_FILE = "Porsche 718 Cayman GT4 RS";
 export const GT4RS_PAINT = "#ff541a";
 
 const meshes = [
-  ["body", "Body", 48746],
-  ["wheel_front_left", "Front left wheel", 3040],
-  ["wheel_front_right", "Front right wheel", 3040],
-  ["wheel_rear_left", "Rear left wheel", 3040],
-  ["wheel_rear_right", "Rear right wheel", 3040],
-  ["rear_wing", "Rear wing", 2988],
+  ["body", "Body", 100000],
+  ["wheel_front_left", "Front left wheel", 2304],
+  ["wheel_front_right", "Front right wheel", 2304],
+  ["wheel_rear_left", "Rear left wheel", 2304],
+  ["wheel_rear_right", "Rear right wheel", 2304],
+  ["rear_wing", "Rear wing", 9000],
 ] as const;
 
 // Share the original triangle soups across the launch preview, designs and saved runs.
@@ -34,6 +34,6 @@ function load(file: string, triangles: number) {
 export function gt4rs(wing: boolean) {
   return Promise.all(meshes.filter(([file]) => wing || file !== "rear_wing").map(async ([file, name, triangles]) => ({
     file: GT4RS_FILE, name, base: true, positions: await load(file, triangles),
-    previewTrim: file === "body" ? "gt4rs/trim.glb" : undefined,
+    previewTrim: file === "body" ? "gt4rs/trim.glb" : file === "rear_wing" ? "gt4rs/wing_trim.glb" : undefined,
   })));
 }
