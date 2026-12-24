@@ -1,0 +1,52 @@
+{
+  "version": "v2_two_level_core_blender_qem",
+  "pitch_mm": 3.5,
+  "body_triangles": 239998,
+  "watertight": true,
+  "winding_consistent": true,
+  "components": 1,
+  "edge_histogram": {
+    "2": 359997
+  },
+  "volume_m3": 5.4861,
+  "min_face_area": 3.950020994384107e-08,
+  "bounds": [
+    [
+      -1.01326,
+      -2.27466,
+      0.11474
+    ],
+    [
+      1.01299,
+      2.27481,
+      1.29439
+    ]
+  ],
+  "dimensions": [
+    2.02625,
+    4.54947,
+    1.17965
+  ],
+  "wheel_clearances_mm": {
+    "wheel_front_left": 11.6,
+    "wheel_front_right": 11.6,
+    "wheel_rear_left": 23.08,
+    "wheel_rear_right": 23.05
+  },
+  "sealed_to_original_dist_mm_p50_p90_p95_p99": [
+    0.021,
+    0.07,
+    0.696,
+    4.857
+  ],
+  "sealed_to_original_normal_deg_p50_p90_p95": [
+    0.056,
+    1.722,
+    16.105
+  ],
+  "original_to_sealed_dist_mm_p50_p90_p95": [
+    0.025,
+    24.414,
+    49.933
+  ]
+}
