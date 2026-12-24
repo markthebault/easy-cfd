@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, FlipVertical2, Lightbulb, Plus, RotateCw, Upload, X } from "lucide-react";
 import type { AxisName, Units } from "../geometry/model";
+import { isOfficialModelId, officialModel } from "../geometry/officialModels";
 import { useStore } from "../store/store";
 import {
   app, applyHint, goStep, importFiles, loadSample, removeFile, setConfirmed, setImport, setRoadHeight,
@@ -44,11 +45,13 @@ export function CarStep() {
         {sample ? (
           <div className="source-sample">
             <span className="source-name">{sampleLabel(sample)}</span>
-            <Toggle
-              checked={sample.wing}
-              onChange={(w) => loadSample(w)}
-              label="Rear wing"
-            />
+            {(!isOfficialModelId(sample.model) || officialModel(sample.model).hasWing) && (
+              <Toggle
+                checked={sample.wing}
+                onChange={(w) => loadSample(w)}
+                label="Rear wing"
+              />
+            )}
           </div>
         ) : (
           <ul className="file-chips">
@@ -173,7 +176,7 @@ export function CarStep() {
     <div className="step-actions">
       <label className={`confirm ${confirmed ? "on" : ""}`}>
         <input type="checkbox" disabled={!!busy || !report} checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-        <span>{sample?.model === "gt4rs" && confirmed ? "Size, orientation, wheels and clearance checked." : "I checked size, orientation, wheels and clearance."}</span>
+        <span>{sample && isOfficialModelId(sample.model) && confirmed ? "Size, orientation, wheels and clearance checked." : "I checked size, orientation, wheels and clearance."}</span>
       </label>
       <button className="btn primary block" disabled={!canContinue} onClick={() => goStep("conditions")}>
         Continue to conditions <ArrowRight size={17} />

@@ -22,6 +22,8 @@ import { drivingVelocity, MOTION_TIME_SCALE, rollingAngle, type DrivingCondition
 import { ShapeSmokePreview, type WindMode } from "./previewSmoke";
 import type { Axles } from "../solver/types";
 import { GT4RS_FILE } from "../geometry/gt4rs";
+import { isOfficialModelFile } from "../geometry/officialModels";
+import { PORSCHE911_FILE } from "../geometry/porsche911";
 import type { Part } from "../geometry/model";
 import { studioFinish, studioTrim } from "./studio";
 import { wheelCenterOfMass } from "../geometry/centroid";
@@ -675,7 +677,13 @@ export class Stage {
     const bounds = geometry.boundingBox!;
     const wheel = p.role === "wheel";
     const origin = wheel ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(0,0,bounds.min.z - .125);
-    return studioFinish(clayMaterial(p.role), !!p.gt, origin, wheel && !!p.gt, wheel && p.file === GT4RS_FILE);
+    return studioFinish(
+      clayMaterial(p.role),
+      !!p.gt,
+      origin,
+      wheel && (!!p.gt || p.file === PORSCHE911_FILE),
+      wheel && p.file === GT4RS_FILE,
+    );
   }
 
   private updateCarLook() {
@@ -751,7 +759,7 @@ export class Stage {
     const b = this.bounds;
     const s = b.getSize(new THREE.Vector3());
     const L = Math.max(s.x, 0.3);
-    if (this.parts.some(p => p.gt || p.file === GT4RS_FILE)) return;
+    if (this.parts.some(p => p.gt || (!!p.file && isOfficialModelFile(p.file)))) return;
     const front = labelSprite("FRONT", this.dark ? "#0b0d11" : "#ffffff", this.dark ? "rgba(255,255,255,0.92)" : "rgba(20,24,30,0.9)", 0.018);
     front.position.set(b.min.x - 0.02 * L, (b.min.y + b.max.y) / 2, b.max.z * 0.75);
     this.helperGroup.add(front);

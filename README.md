@@ -9,7 +9,7 @@ Explore airflow around a car or a part. Compare drag, downforce, and design chan
 
 ## Start here
 
-1. Choose **Open GT4 RS**, select another sample, or import an STL, OBJ, GLB, or glTF model.
+1. Choose an official example model (**Porsche 718 Cayman GT4 RS** or **Porsche 911 Turbo S**), select another sample, or import an STL, OBJ, GLB, or glTF model.
 2. Check the model's units and orientation. Set the speed and yaw angle.
 3. Run a simulation. Inspect the results and airflow. Compare two runs to study a change.
 
@@ -17,11 +17,14 @@ Browser OpenFOAM runs entirely on your device using WebAssembly. It needs a mode
 
 Treat the results as exploratory estimates. They do not establish real vehicle loads or aerodynamic accuracy. Read the [validation notes](web/VALIDATION.md) before you use the numbers for a design decision.
 
-## Porsche 718 Cayman GT4 RS sample
+## Official Porsche example models
 
-The featured car is an independently modelled approximation. To compare the wing, run the car once, return to **Car**, switch **Rear wing** off and repeat with the same settings. The moving lines during setup illustrate airflow. Use the results view to inspect a solved field.
+The interactive wind tunnel lets you switch between the official models committed in this repository:
 
-The [Blender project](assets/models/porsche-718-cayman-gt4-rs/porsche_718_cayman_gt4_rs.blend) contains the body, four wheels, a rear wing and a separate studio trim collection. Only the six closed [STL files](web/public/gt4rs) enter the solver. Their coordinates are in metres, with the nose along −X, +Z up and 10 mm of clearance. The assembled car measures 4.49 × 2.00 × 1.267 m. For re-export from Blender, rotate the −Y-facing model −90° about Z and raise it 10 mm. Apply the same transform to the preview trim and keep it out of the STLs.
+- **Porsche 718 Cayman GT4 RS** (default): an independently modelled approximation. To compare the wing, run the car once, return to **Car**, switch **Rear wing** off and repeat with the same settings. The [Blender project](assets/models/porsche-718-cayman-gt4-rs/porsche_718_cayman_gt4_rs.blend) contains the body, four wheels, a rear wing and a separate studio trim collection. Only the six closed [STL files](web/public/gt4rs) enter the solver (`4.49 × 2.00 × 1.267 m`, metres, nose along −X, +Z up, 10 mm clearance).
+- **Porsche 911 Turbo S (992)**: a sealed, exterior-preserving 5-part CFD assembly with an integrated ducktail spoiler. The high-resolution [archive](assets/models/porsche-911-turbo-s-992/README.md) (`251,262` triangles, nose −Y, +Z up) and web-serving [STL files](web/public/porsche911) (`121,264` triangles, rotated −90° about Z to nose −X, +Z up, 10 mm clearance, `4.55 × 2.03 × 1.29 m`) share the same watertight exterior shape; a separate display-only `trim.glb` adds windows, lights and exterior trim without entering the solver. See [docs/porsche-911-turbo-s-992/README.md](docs/porsche-911-turbo-s-992/README.md) for verification results.
+
+The moving lines during setup illustrate airflow. Use the results view to inspect a solved field. For re-export from Blender, rotate a −Y-facing model −90° about Z and raise it 10 mm; apply the same transform to any preview trim and keep it out of the STLs.
 
 ## Aero overview
 

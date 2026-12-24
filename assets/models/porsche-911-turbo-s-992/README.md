@@ -17,9 +17,11 @@ Watertight, exterior-preserving 5-part CFD assembly prepared from the user-suppl
 | `mesh_validation.json` | Automated watertightness, winding, component, and EasyCFD open-edge checks | — | — | `all_ok: true` |
 | `surface_fidelity_report.json` | 10,000-sample distance & normal deviation against original SubD outer skin | — | — | Median `0.021 mm` / `0.056°` |
 
-## EasyCFD import settings
+## Using in EasyCFD
 
-Import all five files under `stl/` together:
+The model is selectable directly from EasyCFD's launch wind tunnel (**911 Turbo S** next to **718 GT4 RS**), served from the pre-oriented web STLs under [`web/public/porsche911/`](../../../web/public/porsche911/) (`110,000`-triangle watertight body + four `2,816`-triangle wheels rotated `−90°` about Z to nose `−X`, `+Z` up, `10 mm` clearance; median decimation error `0.041 mm` vs. the 240k archive) plus a display-only `trim.glb` that does not enter the solver.
+
+To import the full 251k-triangle archive STLs under `stl/` manually instead, import all five files together:
 
 - **File units:** `m`
 - **Nose points to:** `−Y`

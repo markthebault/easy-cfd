@@ -100,3 +100,14 @@ Verified end-to-end by importing all five STLs (`m`, `−Y` nose, `+Z` up, `10 m
 ![EasyCFD Surface Pressure](easycfd-fast-pressure.png)
 
 ![EasyCFD Centerline Velocity Slice](easycfd-fast-slice.png)
+
+---
+
+## 5. Built-in EasyCFD example model (`web/public/porsche911/`)
+
+The Porsche 911 Turbo S (992) is also wired directly into EasyCFD's interactive launch wind tunnel as an official selectable example model alongside the Porsche 718 Cayman GT4 RS:
+
+- **Solver STLs (`web/public/porsche911/*.stl`):** Exact `−90°` Z-rotated, `+10 mm` clearance web copy (`body.stl` strictly 2-manifold decimated to `110,000` triangles, `5.25 MiB`, `0.041 mm` median / `0.264 mm` P99 deviation vs. the 240k archive; plus the four `2,816`-triangle wheels = `121,264` total triangles; `0` open edges, `watertight = True`).
+- **Display-only studio trim (`web/public/porsche911/trim.glb`, `292 KiB`) & poster (`preview.webp`):** Renders dark glass, headlights, glowing crimson rear lightbar, black front/side intakes, rear louvers, diffuser, and exhaust rings in preview/setup mode (automatically hidden in Mesh wireframe and surface Cp/friction views and excluded from OpenFOAM).
+
+![EasyCFD launch wind tunnel with selectable official Porsche example models](easycfd-launch-selector.png)

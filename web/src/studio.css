@@ -219,7 +219,19 @@
 .model-title { left: var(--edge); }
 .model-make { font-size: 13px; letter-spacing: .22em; font-weight: 600; text-transform: uppercase; color: var(--mist); }
 .model-title h1 { margin: 7px 0 13px; font: 550 clamp(29px,3.55vw,68px)/1.07 var(--display); letter-spacing: -.065em; }
-.model-title em { font-style: normal; color: #ff875c; }
+.model-title em { font-style: normal; color: var(--model-accent, #ff875c); }
+.model-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; pointer-events: auto; }
+.model-picker {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+  border-radius: 12px; background: #0a0e1599; backdrop-filter: blur(18px); border: 1px solid var(--hair);
+}
+.model-picker button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: none; color: var(--mist); font-weight: 550; font-size: 13px; white-space: nowrap;
+}
+.model-picker button:hover { color: var(--mint); background: #ffffff10; }
+.model-picker button[aria-pressed=true] { color: #fff; background: #ffffff24; box-shadow: inset 0 1px 0 #ffffff1f; }
 .edit-car, .flow-switch button, .launch-rail button, .quick-launch {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   min-height: 40px; border: 0; color: inherit; background: none; font-weight: 550; font-size: 14px;
@@ -284,15 +296,16 @@
   .app:has(.empty) .topbar { padding-inline: 12px; }
   .empty { --edge: 16px; }
   .tunnel { height: max(562px,calc(100dvh - var(--header) - 128px)); }
-  .gt-scene { inset: 92px 0 224px; mask-image: linear-gradient(transparent,black 21% 79%,transparent); }
+  .gt-scene { inset: 124px 0 224px; mask-image: linear-gradient(transparent,black 21% 79%,transparent); }
   .gt-scene canvas { touch-action: pan-y !important; }
   .gt-scene:not(.ready) { background-size: min(147%, 83vh) auto; }
-  .model-title { top: 17px; right: var(--edge); }
-  .model-title h1 { margin-top: 4px; font-size: clamp(21px, 5.85vw, 35px); }
+  .model-title { top: 14px; right: var(--edge); }
+  .model-title h1 { margin: 4px 0 8px; font-size: clamp(21px, 5.85vw, 35px); }
   .model-make { font-size: 10px; }
-  .edit-car { position: absolute; top: 3px; right: 0; font-size: 12px; padding: 0 9px; gap: 6px; }
+  .model-picker button { min-height: 32px; padding: 0 10px; font-size: 12px; }
+  .edit-car { position: absolute; top: 0; right: 0; font-size: 12px; padding: 0 9px; gap: 6px; }
   .edit-car svg:last-child { display: none; }
-  .wind-metrics { top: 84px; left: var(--edge); justify-content: space-between; }
+  .wind-metrics { top: 118px; left: var(--edge); justify-content: space-between; }
   .wind-metrics div { gap: 2px; }
   .wind-metrics div:last-child { text-align: right; }
   .wind-metrics span, .wind-metrics small { font-size: 11px; }
@@ -315,6 +328,8 @@
 }
 @media (max-width: 360px) {
   .model-title h1 { font-size: 19px; }
+  .model-picker button { padding: 0 8px; font-size: 11.5px; }
+  .wind-metrics { top: 112px; }
   .edit-car svg { display: none; }
   .flow-switch button { padding-inline: 8px; }
 }
@@ -444,9 +459,12 @@
   .gt-scene:not(.ready) { background-size: 142% auto; }
 }
 @media (max-width:760px) and (max-height:635px) {
-  .tunnel { height: 508px; }
-  .wind-metrics { top: 70px; }
-  .gt-scene { inset: 79px 0 194px; }
+  .tunnel { height: 536px; }
+  .model-title { top: 10px; }
+  .model-title h1 { margin: 3px 0 6px; }
+  .model-picker button { min-height: 28px; }
+  .wind-metrics { top: 102px; }
+  .gt-scene { inset: 112px 0 194px; }
   .flow-switch { bottom: 166px; }
   .preview-note { bottom: 212px; }
   .wind-console { gap: 5px 16px; padding: 9px 13px; }

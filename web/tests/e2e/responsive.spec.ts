@@ -73,3 +73,26 @@ test("the launch controls set the wind for an editable GT4 RS", async ({ page })
   await page.getByTestId("try-gt4rs").tap();
   await expect(page.getByText("101 km/h · +20° crosswind")).toBeVisible();
 });
+
+test("official example model picker switches to 911 Turbo S on mobile without overlap", async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await page.getByTestId("select-model-porsche911").tap();
+    await expect(page.locator(".model-title h1")).toContainText("911 Turbo S");
+    const picker = await page.locator(".model-picker").boundingBox();
+    const metrics = await page.locator(".wind-metrics").boundingBox();
+    expect(picker && metrics && picker.y + picker.height <= metrics.y).toBe(true);
+  }
+  await page.route("**/porsche911/body.stl", route => route.fulfill({ body: "incomplete" }), { times: 1 });
+  const open = page.getByTestId("try-porsche911");
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await open.tap();
+  await expect(page.getByText(/Could not load 911 Turbo S body/)).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__easycfd.app.get().design)).toBeNull();
+  await open.tap();
+  await expect(page.getByText("121,264 triangles")).toBeVisible();
+  const panel = page.locator(".step-body");
+  expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});
