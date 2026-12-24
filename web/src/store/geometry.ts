@@ -1,7 +1,7 @@
 // From a design's source (sample car or stored files) to world-space parts and solver input.
 
 import { buildParts, readFile, type AxisName, type ImportOptions, type Part, type RawMesh } from "../geometry/model";
-import { gt4rs } from "../geometry/gt4rs";
+import { isOfficialModelId, officialModel } from "../geometry/officialModels";
 import { aeroGT, GT_FILE } from "../geometry/aeroGT";
 import { sampleCar } from "../geometry/sample";
 import type { SolverPart, Vec3 } from "../solver/types";
@@ -16,7 +16,7 @@ export const SAMPLE_FILE = "Sample car";
 export const partKey = (p: { file: string; name: string }) => `${p.file}::${p.name}`;
 
 export async function rawFromSource(source: SourceRef, bytes?: Map<string, ArrayBuffer>): Promise<RawPart[]> {
-  if (source.kind === "sample" && source.model === "gt4rs") return gt4rs(source.wing);
+  if (source.kind === "sample" && isOfficialModelId(source.model)) return officialModel(source.model).load(source.wing);
   if (source.kind === "sample")
     return (source.model === "gt" ? aeroGT : sampleCar)(source.wing).map((p) => ({ name: p.name, file: source.model === "gt" ? GT_FILE : SAMPLE_FILE, positions: p.positions, base: true }));
   const out: RawPart[] = [];

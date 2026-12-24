@@ -9,7 +9,7 @@ import { backendAvailable, parseRemoteUrl, setRemoteConnection } from "../engine
 import { DEFAULT_SETTINGS, type ForceSample, type Settings } from "../solver/types";
 import type { VizSettings } from "../viz/stage";
 import { collectFiles, get, getAll, hasKey, newId, put, remove, sha256 } from "./db";
-import { gt4rs, GT4RS_FILE, GT4RS_PAINT } from "../geometry/gt4rs";
+import { isOfficialModelId, officialModel, type OfficialModelId } from "../geometry/officialModels";
 import { applyGroups, applyOverrides, partKey, rawFromSource, summarize, turn90, type GroupView, type RawPart } from "./geometry";
 import { buildParts } from "../geometry/model";
 import { clearanceForRoadHeight, roadPosition } from "../geometry/roadPosition";
@@ -255,20 +255,29 @@ function setDesign(d: DesignDoc, rebuildOpts?: Parameters<typeof rebuild>[0]) {
   return rebuild(rebuildOpts);
 }
 
-export async function loadGT4RS(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
-  app.set({ busy: "Loading GT4 RS…" });
+export async function loadOfficialModel(modelId: OfficialModelId, wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
+  const model = officialModel(modelId);
+  app.set({ busy: `Loading ${model.shortLabel}…` });
   try {
-    await gt4rs(true);
+    await model.load(model.hasWing);
   } catch (error) {
     toast(error instanceof Error ? error.message : String(error), "error");
     return;
   } finally {
     app.set({ busy: null });
   }
-  app.set({ step: "car", view: "setup", run: null, viz: { ...DEFAULT_VIZ, finish: GT4RS_PAINT } });
-  const design = newDesignDoc(GT4RS_FILE, { kind: "sample", model: "gt4rs", wing: true }, { ...DEFAULT_SETTINGS, ...wind });
+  app.set({ step: "car", view: "setup", run: null, viz: { ...DEFAULT_VIZ, finish: model.paint } });
+  const design = newDesignDoc(model.file, { kind: "sample", model: model.id, wing: model.hasWing }, { ...DEFAULT_SETTINGS, ...wind });
   await setDesign(design);
   return design.id;
+}
+
+export function loadGT4RS(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
+  return loadOfficialModel("gt4rs", wind);
+}
+
+export function loadPorsche911(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
+  return loadOfficialModel("porsche911", wind);
 }
 
 export async function loadGT() {
@@ -279,6 +288,7 @@ export async function loadGT() {
 export async function loadSample(wing = false) {
   const cur = app.get().design;
   if (cur && cur.source.kind === "sample") {
+    if (isOfficialModelId(cur.source.model) && !officialModel(cur.source.model).hasWing) return;
     await setDesign({ ...cur, source: { ...cur.source, wing } });
     return;
   }
@@ -469,7 +479,16 @@ export async function openDesign(id: string) {
     return;
   }
   localStorage.setItem(LAST_DESIGN, id);
-  app.set({ design: { ...d, settings: availableSettings(d.settings) }, step: "car", view: "setup", run: null, library: false, compare: null });
+  const officialPaint = d.source.kind === "sample" && isOfficialModelId(d.source.model) ? officialModel(d.source.model).paint : undefined;
+  app.set((s) => ({
+    design: { ...d, settings: availableSettings(d.settings) },
+    step: "car",
+    view: "setup",
+    run: null,
+    library: false,
+    compare: null,
+    ...(officialPaint ? { viz: { ...s.viz, finish: officialPaint } } : {}),
+  }));
   await rebuild();
 }
 

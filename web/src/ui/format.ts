@@ -1,7 +1,8 @@
+import { isOfficialModelId, officialModel } from "../geometry/officialModels";
 import type { SourceRef } from "../store/types";
 
 export function sampleLabel(source: Extract<SourceRef, {kind: "sample"}>) {
-  if (source.model === "gt4rs") return "718 GT4 RS";
+  if (isOfficialModelId(source.model)) return officialModel(source.model).shortLabel;
   return source.model === "gt" ? "Aero GT" : "Built-in sample car";
 }
 

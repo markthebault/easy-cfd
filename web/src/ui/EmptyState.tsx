@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, Car, ChevronRight, Clock, Gauge, MoveRight, Play, SlidersHorizontal, Upload, Waves, Wind } from "lucide-react";
+import { DEFAULT_OFFICIAL_MODEL, OFFICIAL_MODELS, officialModel, type OfficialModelId } from "../geometry/officialModels";
 import { useStore } from "../store/store";
-import { app, importFiles, loadGT, loadGT4RS, loadSample, openDesign, setConfirmed } from "../store/app";
+import { app, importFiles, loadGT, loadOfficialModel, loadSample, openDesign, setConfirmed } from "../store/app";
 import { openRun, startRun } from "../store/runs";
 import { drivingVelocity } from "../viz/driving";
 import { DEFAULT_SETTINGS } from "../solver/types";
@@ -32,18 +33,20 @@ function Dial({ label, unit, min, max, value, onChange }: DialProps) {
 
 export function EmptyState({ onProfiles }: { onProfiles: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [modelId, setModelId] = useState<OfficialModelId>(DEFAULT_OFFICIAL_MODEL);
   const [wing, setWing] = useState(false);
   const [speed, setSpeed] = useState(DEFAULT_SETTINGS.speed_kmh);
   const [yaw, setYaw] = useState(DEFAULT_SETTINGS.yaw_deg);
   const designs = useStore(app, s => s.designs);
   const runs = useStore(app, s => s.runs);
   const busy = useStore(app, s => !!s.busy);
+  const model = officialModel(modelId);
   const velocity = Math.hypot(...drivingVelocity({ ...DEFAULT_SETTINGS, speed_kmh: speed, yaw_deg: yaw }));
   const pressure = 0.5 * DEFAULT_SETTINGS.density * velocity ** 2;
 
   async function launch(quick: boolean) {
     if (app.get().busy) return;
-    const id = await loadGT4RS({speed_kmh: speed, yaw_deg: yaw});
+    const id = await loadOfficialModel(modelId, {speed_kmh: speed, yaw_deg: yaw});
     const { design, report, parts, view } = app.get();
     if (!quick || !id || design?.id !== id || view !== "setup" || !report || report.errors.length ||
         report.warnings.length || report.openParts.length || parts.filter(p => p.role === "wheel").length !== 4) return;
@@ -53,13 +56,29 @@ export function EmptyState({ onProfiles }: { onProfiles: () => void }) {
 
   return <main className="empty">
     <section className="tunnel" aria-label="Interactive wind tunnel">
-      <GTPreview speed={speed} yaw={yaw}/>
-      <div className="model-title">
-        <div className="model-make">Porsche</div>
-        <h1>718 Cayman <em>GT4 RS</em></h1>
-        <button className="edit-car" data-testid="try-gt4rs" disabled={busy} onClick={() => launch(false)}>
-          <SlidersHorizontal size={15}/> Edit setup <ChevronRight size={14}/>
-        </button>
+      <GTPreview model={model} speed={speed} yaw={yaw}/>
+      <div className="model-title" style={{ "--model-accent": model.accent } as React.CSSProperties}>
+        <div className="model-make">{model.make}</div>
+        <h1>{model.titlePrefix} <em>{model.titleEmphasis}</em></h1>
+        <div className="model-bar">
+          <div className="model-picker" role="group" aria-label="Example models">
+            {OFFICIAL_MODELS.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.id === modelId}
+                data-testid={`select-model-${item.id}`}
+                disabled={busy}
+                onClick={() => setModelId(item.id)}
+              >
+                {item.shortLabel}
+              </button>
+            ))}
+          </div>
+          <button className="edit-car" data-testid={model.testId} disabled={busy} onClick={() => launch(false)}>
+            <SlidersHorizontal size={15}/> Edit setup <ChevronRight size={14}/>
+          </button>
+        </div>
       </div>
       <div className="wind-metrics">
         <div><span>Inlet speed</span><strong>{velocity.toFixed(1)} <small>m/s</small></strong></div>

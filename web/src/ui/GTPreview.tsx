@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Focus, Pause, Play, Rotate3D } from "lucide-react";
-import { gt4rs, GT4RS_PAINT } from "../geometry/gt4rs";
+import type { OfficialModel } from "../geometry/officialModels";
 import { buildParts, DEFAULT_IMPORT } from "../geometry/model";
 import { DEFAULT_SETTINGS } from "../solver/types";
 import { DEFAULT_VIZ } from "../store/app";
 import { Stage } from "../viz/stage";
 import type { WindMode } from "../viz/previewSmoke";
 
-export function GTPreview({ speed, yaw }: {speed: number; yaw: number}) {
+export function GTPreview({ model, speed, yaw }: { model: OfficialModel; speed: number; yaw: number }) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [playing, setPlaying] = useState(DEFAULT_VIZ.playing);
@@ -18,45 +18,72 @@ export function GTPreview({ speed, yaw }: {speed: number; yaw: number}) {
     return DEFAULT_VIZ.playing && !connection?.saveData;
   });
   const [failed, setFailed] = useState(false);
+
+  const latest = useRef({ speed, yaw, playing, mode });
+  latest.current = { speed, yaw, playing, mode };
+
+  useEffect(() => {
+    if (!active) {
+      stage.current?.dispose();
+      stage.current = null;
+      setReady(false);
+      return;
+    }
+    return () => {
+      stage.current?.dispose();
+      stage.current = null;
+      setReady(false);
+    };
+  }, [active]);
+
   useEffect(() => {
     if (!active) return;
     const target = host.current!;
     let cancelled = false;
+    const delay = stage.current ? 0 : 240;
     const start = window.setTimeout(async () => {
       try {
-        const raw = await gt4rs(true);
+        const raw = await model.load(model.hasWing);
         if (cancelled || !target.isConnected) return;
-        const s = new Stage(target, true);
-        stage.current = s;
-        s.gizmoInset.size = 0;
-        s.setParts(buildParts(raw, { ...DEFAULT_IMPORT, split: false }), "gt4rs");
-        s.setHelpers(false);
+        let s = stage.current;
+        if (!s) {
+          s = new Stage(target, true);
+          stage.current = s;
+          s.gizmoInset.size = 0;
+          s.setHelpers(false);
+        }
+        s.setParts(buildParts(raw, { ...DEFAULT_IMPORT, split: false }), model.id);
         s.setView("iso", false);
+        s.setDriving({ ...DEFAULT_SETTINGS, speed_kmh: latest.current.speed, yaw_deg: latest.current.yaw });
+        s.setViz({ ...DEFAULT_VIZ, finish: model.paint, playing: latest.current.playing, windMode: latest.current.mode });
+        setFailed(false);
         setReady(true);
       } catch {
-        if (!cancelled) {
-          stage.current?.dispose();
-          stage.current = null;
-          setFailed(true);
-        }
+        if (!cancelled && !stage.current) setFailed(true);
       }
-    }, 240);
-    return () => { cancelled = true; clearTimeout(start); stage.current?.dispose(); stage.current = null; };
-  }, [active]);
+    }, delay);
+    return () => { cancelled = true; clearTimeout(start); };
+  }, [active, model]);
+
   useEffect(() => {
-    stage.current?.setDriving({...DEFAULT_SETTINGS, speed_kmh: speed, yaw_deg: yaw});
+    stage.current?.setDriving({ ...DEFAULT_SETTINGS, speed_kmh: speed, yaw_deg: yaw });
   }, [ready, speed, yaw]);
+
   useEffect(() => {
-    stage.current?.setViz({ ...DEFAULT_VIZ, finish: GT4RS_PAINT, playing, windMode: mode });
-  }, [ready, playing, mode]);
+    stage.current?.setViz({ ...DEFAULT_VIZ, finish: model.paint, playing, windMode: mode });
+  }, [ready, model.paint, playing, mode]);
 
   return <>
-    <div className={`gt-scene ${ready ? "ready" : ""}`} ref={host}/>
+    <div
+      className={`gt-scene ${ready ? "ready" : ""}`}
+      style={ready ? undefined : { backgroundImage: `url("${model.poster}")` }}
+      ref={host}
+    />
     <div className="flow-switch">
       {ready && <>
         <button className="icon-btn" aria-label={playing ? "Pause GT preview" : "Play GT preview"}
           onClick={() => setPlaying(!playing)}>{playing ? <Pause size={15} fill="currentColor"/> : <Play size={15} fill="currentColor"/>}</button>
-        {(["ribbons","particles","clean"] as const).map(key =>
+        {(["ribbons", "particles", "clean"] as const).map(key =>
           <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{key}</button>)}
         <button className="icon-btn" aria-label="Reset camera" onClick={() => stage.current?.setView("iso", playing)}><Focus size={17}/></button>
       </>}

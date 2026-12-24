@@ -41,7 +41,7 @@ function Guide() {
       </ul>
       <h3>Controls</h3>
       <ul className="guide">
-        <li>Adjust wind speed and yaw in the wind tunnel. Ribbons and particles illustrate the airflow. Choose <b>Run simulation</b> for a Quick run with the GT4 RS or <b>Edit setup</b> to change the car, road, tyres or mesh quality.</li>
+        <li>Adjust wind speed and yaw in the wind tunnel. Ribbons and particles illustrate the airflow. Choose <b>Run simulation</b> for a Quick run with the selected example model or <b>Edit setup</b> to change the car, road, tyres or mesh quality.</li>
         <li><b>Place wheels on ground</b> positions the car at road level with the 5 mm clearance needed for a run. <b>Lift car</b> raises it to 150 mm; enter a height for other positions, including 0 mm for exact contact in the preview. The body and all added parts move together.</li>
         <li><b>Expand view</b> hides the setup or results panel. Pause freezes smoke, road, tyres and computed flow together. Road &amp; tyres and Smoke switches control what is drawn; they do not change a saved run.</li>
         <li>Drag to orbit, right-drag or two-finger drag to pan, scroll to zoom. Orbit below the road or choose <b>Underbody</b> to inspect the floor and diffuser. The road fades out below the car. Click a face of the orientation cube to snap the camera.</li>
