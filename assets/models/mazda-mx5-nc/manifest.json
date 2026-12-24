@@ -1,0 +1,141 @@
+{
+  "source_title": "2009 Mazda Miata MX-5 Roadster",
+  "source_author": "Res1n (https://sketchfab.com/Res1n)",
+  "source_url": "https://sketchfab.com/3d-models/2009-mazda-miata-mx-5-roadster-96056443d55c4afaa90099e9e1d45d9b",
+  "source_license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source_sha256": "ff211e4f9b95a748c91c29d8e6029cbd6bf863c21f628deefa7f93085b1d9c55",
+  "cfd_body_triangles": 77582,
+  "cfd_body_watertight": true,
+  "cfd_body_euler": -4,
+  "cfd_body_folds_gt_150": 1,
+  "cfd_body_max_edge_mm": 158.47,
+  "cfd_body_bbox_err_mm": 0.33,
+  "cfd_body_volume_m3": 4.0117,
+  "cfd_total_triangles": 94862,
+  "wheels": [
+    {
+      "file": "wheel_front_left",
+      "label": "Front left wheel",
+      "sx": -1,
+      "sy": 1,
+      "center": [
+        -1.2202751338481903,
+        0.7155553102493286,
+        0.32345509994775057
+      ],
+      "radius": 0.3136128485951031,
+      "width": 0.2017499885559082,
+      "triangles": 4320
+    },
+    {
+      "file": "wheel_front_right",
+      "label": "Front right wheel",
+      "sx": -1,
+      "sy": -1,
+      "center": [
+        -1.2202750742435455,
+        -0.7183548212051392,
+        0.32345509994775057
+      ],
+      "radius": 0.3136128379964984,
+      "width": 0.2017499885559082,
+      "triangles": 4320
+    },
+    {
+      "file": "wheel_rear_left",
+      "label": "Rear left wheel",
+      "sx": 1,
+      "sy": 1,
+      "center": [
+        1.0762600302696228,
+        0.715554803609848,
+        0.32345509994775057
+      ],
+      "radius": 0.31361373361728795,
+      "width": 0.20175004816055297,
+      "triangles": 4320
+    },
+    {
+      "file": "wheel_rear_right",
+      "label": "Rear right wheel",
+      "sx": 1,
+      "sy": -1,
+      "center": [
+        1.0762600898742676,
+        -0.7183553278446198,
+        0.32345509994775057
+      ],
+      "radius": 0.31361372301776735,
+      "width": 0.20175004816055297,
+      "triangles": 4320
+    }
+  ],
+  "wheel_clearances_mm": {
+    "wheel_front_left": 6.64,
+    "wheel_front_right": 6.6,
+    "wheel_rear_left": 5.25,
+    "wheel_rear_right": 5.3
+  },
+  "surface_deviation": {
+    "hood": {
+      "distance_mm_p50_p95": [
+        0.068,
+        0.677
+      ],
+      "normal_deg_p50_p95": [
+        0.312,
+        6.706
+      ]
+    },
+    "roof_softtop": {
+      "distance_mm_p50_p95": [
+        0.079,
+        0.59
+      ],
+      "normal_deg_p50_p95": [
+        0.319,
+        4.692
+      ]
+    },
+    "windshield": {
+      "distance_mm_p50_p95": [
+        0.045,
+        5.21
+      ],
+      "normal_deg_p50_p95": [
+        0.285,
+        54.447
+      ]
+    },
+    "doors_flanks": {
+      "distance_mm_p50_p95": [
+        0.023,
+        0.453
+      ],
+      "normal_deg_p50_p95": [
+        0.22,
+        2.825
+      ]
+    },
+    "front_bumper": {
+      "distance_mm_p50_p95": [
+        0.22,
+        6.889
+      ],
+      "normal_deg_p50_p95": [
+        1.383,
+        83.271
+      ]
+    },
+    "rear_bumper_trunk": {
+      "distance_mm_p50_p95": [
+        0.122,
+        7.509
+      ],
+      "normal_deg_p50_p95": [
+        0.788,
+        50.497
+      ]
+    }
+  }
+}

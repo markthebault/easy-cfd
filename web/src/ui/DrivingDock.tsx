@@ -40,7 +40,7 @@ export function DrivingDock({ conditions, focused, onFocus }: { conditions: Driv
       </div>
       {setup && <div className="finish-strip">
         <div className="finishes" role="group" aria-label="Preview paint">
-          {Object.entries({Ember:"#ff541a", Pearl:"#bfcee0", Azure:"#267bff", Lagoon:"#12bfac", Graphite:"#3b4352"}).map(([name, color]) =>
+          {Object.entries({Sunburst:"#e2ad38", Ember:"#ff541a", Pearl:"#bfcee0", Azure:"#267bff", Lagoon:"#12bfac", Graphite:"#3b4352"}).map(([name, color]) =>
             <button key={name} title={name} aria-label={name + " paint"} aria-pressed={!v.meshView && (v.finish ?? "#ff541a") === color}
               onClick={() => setViz({finish:color, meshView:false})}><i style={{backgroundColor:color}}/></button>)}
         </div>

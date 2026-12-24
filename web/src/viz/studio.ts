@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Part } from "../geometry/model";
 
 const trims = new Map<string, Promise<THREE.Group>>();
-export async function studioTrim({url, rotation: m, scale: s, offset: o}: NonNullable<Part["previewTrim"]>) {
+export async function studioTrim({url, rotation: m, scale: s, offset: o, replaceMesh}: NonNullable<Part["previewTrim"]>) {
   let asset = trims.get(url);
   if (!asset) {
     asset = new GLTFLoader().loadAsync(url).then(model => model.scene).catch(error => {
@@ -13,6 +13,25 @@ export async function studioTrim({url, rotation: m, scale: s, offset: o}: NonNul
     trims.set(url, asset);
   }
   const trim = (await asset).clone();
+  if (replaceMesh) {
+    trim.traverse(node => {
+      const mesh = node as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      let transparent = false;
+      const cloned = mats.map(mat => {
+        if ((mat as THREE.MeshStandardMaterial).transparent) transparent = true;
+        if (mat.name === "carpaint") {
+          const c = mat.clone() as THREE.MeshStandardMaterial;
+          c.userData.origColor = c.color.clone();
+          return c;
+        }
+        return mat;
+      });
+      mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
+      mesh.castShadow = !transparent;
+    });
+  }
   trim.matrixAutoUpdate = false;
   trim.matrix.set(
     m[0]*s, m[1]*s, m[2]*s, o[0],

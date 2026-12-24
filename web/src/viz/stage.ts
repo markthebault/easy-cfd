@@ -22,6 +22,7 @@ import { drivingVelocity, MOTION_TIME_SCALE, rollingAngle, type DrivingCondition
 import { ShapeSmokePreview, type WindMode } from "./previewSmoke";
 import type { Axles } from "../solver/types";
 import { GT4RS_FILE } from "../geometry/gt4rs";
+import { MX5NC_PAINT } from "../geometry/mx5nc";
 import { isOfficialModelFile } from "../geometry/officialModels";
 import { PORSCHE911_FILE } from "../geometry/porsche911";
 import type { Part } from "../geometry/model";
@@ -720,12 +721,34 @@ export class Stage {
       if (!wantCp && p.role === "body") mat.color.set(p.file === GT4RS_FILE && p.name === "Rear wing" ? "#333942" : this.viz?.finish ?? "#ff541a");
       mat.wireframe = !!this.viz?.meshView && !this.field && !wantCp;
       const opacity = !p.enabled ? 0.12 : ghost ? 0.22 : 1;
+      const showTrim = p.enabled && !wantCp && !mat.wireframe && (!this.field || !!this.viz?.scan) && opacity >= 1;
+      const replaceWithTrim = !!p.previewTrim?.replaceMesh && m.children.length > 0 && showTrim;
       mat.transparent = opacity < 1;
       mat.opacity = opacity;
-      mat.depthWrite = opacity >= 1;
+      mat.colorWrite = !replaceWithTrim;
+      mat.depthWrite = opacity >= 1 && !replaceWithTrim;
       mat.needsUpdate = true;
-      for (const trim of m.children) trim.visible = p.enabled && !wantCp && !mat.wireframe && (!this.field || !!this.viz?.scan);
-      m.castShadow = p.enabled && opacity >= 1;
+      for (const trim of m.children) {
+        trim.visible = showTrim;
+        if (showTrim && p.previewTrim?.replaceMesh) {
+          trim.traverse(node => {
+            const tm = node as THREE.Mesh;
+            if (!tm.isMesh) return;
+            const mats = Array.isArray(tm.material) ? tm.material : [tm.material];
+            for (const mm of mats) {
+              if (mm.name === "carpaint" && mm instanceof THREE.MeshStandardMaterial) {
+                const orig = mm.userData.origColor as THREE.Color | undefined;
+                if (!this.viz?.finish || this.viz.finish === MX5NC_PAINT) {
+                  if (orig) mm.color.copy(orig);
+                } else {
+                  mm.color.set(this.viz.finish);
+                }
+              }
+            }
+          });
+        }
+      }
+      m.castShadow = p.enabled && opacity >= 1 && !replaceWithTrim;
       m.renderOrder = opacity < 1 ? 6 : 0;
     }
     this.renderer.shadowMap.needsUpdate = true;

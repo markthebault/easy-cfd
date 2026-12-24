@@ -9,7 +9,7 @@ Explore airflow around a car or a part. Compare drag, downforce, and design chan
 
 ## Start here
 
-1. Choose an official example model (**Porsche 718 Cayman GT4 RS** or **Porsche 911 Turbo S**), select another sample, or import an STL, OBJ, GLB, or glTF model.
+1. Choose an official example model (**Porsche 718 Cayman GT4 RS**, **Porsche 911 Turbo S**, or **Mazda MX-5 NC**), select another sample, or import an STL, OBJ, GLB, or glTF model.
 2. Check the model's units and orientation. Set the speed and yaw angle.
 3. Run a simulation. Inspect the results and airflow. Compare two runs to study a change.
 
@@ -17,12 +17,13 @@ Browser OpenFOAM runs entirely on your device using WebAssembly. It needs a mode
 
 Treat the results as exploratory estimates. They do not establish real vehicle loads or aerodynamic accuracy. Read the [validation notes](web/VALIDATION.md) before you use the numbers for a design decision.
 
-## Official Porsche example models
+## Official example models
 
 The interactive wind tunnel lets you switch between the official models committed in this repository:
 
 - **Porsche 718 Cayman GT4 RS** (default): a sealed, exterior-preserving 6-part 2022 Weissach CFD assembly with a separate swan-neck rear wing, flat undertray, diffuser strakes, NACA hood ducts, and side airbox intakes. To compare the wing, run the car once, return to **Car**, switch **Rear wing** off and repeat with the same settings. The [archive](assets/models/porsche-718-cayman-gt4-rs/README.md) (`223,216` triangles, nose −Y, +Z up) and [Blender project](assets/models/porsche-718-cayman-gt4-rs/porsche_718_cayman_gt4_rs.blend) share the same watertight exterior shape with the web-serving [STL files](web/public/gt4rs) (`118,216` triangles with wing / `109,216` without wing, `4.45 × 2.00 × 1.28 m`, metres, nose along −X, +Z up, 10 mm clearance). Display-only `trim.glb` and `wing_trim.glb` add carbon, glass, lights, and badges without entering the solver.
 - **Porsche 911 Turbo S (992)**: a sealed, exterior-preserving 5-part CFD assembly with an integrated ducktail spoiler. The high-resolution [archive](assets/models/porsche-911-turbo-s-992/README.md) (`251,262` triangles, nose −Y, +Z up) and web-serving [STL files](web/public/porsche911) (`121,264` triangles, rotated −90° about Z to nose −X, +Z up, 10 mm clearance, `4.55 × 2.03 × 1.29 m`) share the same watertight exterior shape; a separate display-only `trim.glb` adds windows, lights and exterior trim without entering the solver. See [docs/porsche-911-turbo-s-992/README.md](docs/porsche-911-turbo-s-992/README.md) for verification results.
+- **Mazda MX-5 NC** ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), not MIT): a sealed, exterior-preserving 5-part CFD assembly (`94,862` triangles, `3.996 × 1.896 × 1.215 m`, metres, nose along −X, +Z up, 10 mm clearance) adapted from [2009 Mazda Miata MX-5 Roadster](https://sketchfab.com/3d-models/2009-mazda-miata-mx-5-roadster-96056443d55c4afaa90099e9e1d45d9b) by [Res1n](https://sketchfab.com/Res1n). The [Blender project and notes](assets/models/mazda-mx5-nc/README.md) match the closed [STL files](web/public/mx5nc); separate display-only PBR `exterior.glb` and `wheel_*.glb` meshes render the original exterior finish in preview and setup without entering the solver. See [docs/mazda-mx5-nc/README.md](docs/mazda-mx5-nc/README.md) and [`THIRD_PARTY.md`](THIRD_PARTY.md) for verification and attribution.
 
 The moving lines during setup illustrate airflow. Use the results view to inspect a solved field. For re-export from Blender, rotate a −Y-facing model −90° about Z and raise it 10 mm; apply the same transform to any preview trim and keep it out of the STLs.
 

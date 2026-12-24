@@ -105,6 +105,13 @@ export function EmptyState({ onProfiles }: { onProfiles: () => void }) {
       </div>
       <button onClick={onProfiles}><Waves/> 2D profiles <ArrowUpRight size={14}/></button>
     </div>
+    {model.credit && <p className="model-credit">
+      {model.shortLabel} geometry adapted from{" "}
+      <a href={model.credit.sourceUrl} target="_blank" rel="noreferrer">{model.credit.title}</a>{" "}
+      by{" "}
+      <a href={model.credit.authorUrl} target="_blank" rel="noreferrer">{model.credit.author}</a>{" "}
+      (<a href={model.credit.licenseUrl} target="_blank" rel="noreferrer">{model.credit.license}</a>).
+    </p>}
     {(designs.length > 0 || runs.length > 0) && <section className="recent">
       <div className="recent-title"><Clock size={15}/> Recent</div>
       <ul>

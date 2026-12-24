@@ -25,15 +25,17 @@ after(async () => server?.close());
 
 test("official example models expose only committed ready-to-use models with valid labels", () => {
   const ids = models.OFFICIAL_MODELS.map(m => m.id);
-  assert.deepEqual(ids, ["gt4rs", "porsche911"]);
+  assert.deepEqual(ids, ["gt4rs", "porsche911", "mx5nc"]);
   assert.equal(models.DEFAULT_OFFICIAL_MODEL, "gt4rs");
   assert.equal(models.isOfficialModelId("gt4rs"), true);
   assert.equal(models.isOfficialModelId("porsche911"), true);
+  assert.equal(models.isOfficialModelId("mx5nc"), true);
   assert.equal(models.isOfficialModelId("gt"), false);
   assert.equal(models.isOfficialModelId(undefined), false);
 
   assert.equal(format.sampleLabel({ kind: "sample", model: "gt4rs", wing: true }), "718 GT4 RS");
   assert.equal(format.sampleLabel({ kind: "sample", model: "porsche911", wing: false }), "911 Turbo S");
+  assert.equal(format.sampleLabel({ kind: "sample", model: "mx5nc", wing: false }), "MX-5 NC");
   assert.equal(format.sampleLabel({ kind: "sample", model: "gt", wing: false }), "Aero GT");
   assert.equal(format.sampleLabel({ kind: "sample", wing: false }), "Built-in sample car");
 });

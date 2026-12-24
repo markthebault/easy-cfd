@@ -1,0 +1,111 @@
+{
+  "elapsedSec": 68.8,
+  "geometry": {
+    "triangles": 94862,
+    "dimensions": [
+      3.9956111907958984,
+      1.896283507347107,
+      1.2153896000236273
+    ],
+    "frontalArea": 1.6220765276012488,
+    "errors": [],
+    "warnings": [],
+    "openParts": [],
+    "parts": [
+      {
+        "name": "Body",
+        "role": "body",
+        "tris": 77582,
+        "wheel": null
+      },
+      {
+        "name": "Front left wheel",
+        "role": "wheel",
+        "tris": 4320,
+        "wheel": {
+          "center": [
+            -1.220300555229187,
+            0.7155553698539734,
+            0.3236137330532074
+          ],
+          "radius": 0.31361284852027893
+        }
+      },
+      {
+        "name": "Front right wheel",
+        "role": "wheel",
+        "tris": 4320,
+        "wheel": {
+          "center": [
+            -1.2203005254268646,
+            -0.7183547616004944,
+            0.32361370837315917
+          ],
+          "radius": 0.3136128135956824
+        }
+      },
+      {
+        "name": "Rear left wheel",
+        "role": "wheel",
+        "tris": 4320,
+        "wheel": {
+          "center": [
+            1.0762345492839813,
+            0.7155548632144928,
+            0.3236137079074979
+          ],
+          "radius": 0.3136137081310153
+        }
+      },
+      {
+        "name": "Rear right wheel",
+        "role": "wheel",
+        "tris": 4320,
+        "wheel": {
+          "center": [
+            1.0762346982955933,
+            -0.718355268239975,
+            0.32361371302977204
+          ],
+          "radius": 0.31361370300874114
+        }
+      }
+    ]
+  },
+  "result": {
+    "cd": 0.24631912294711575,
+    "cl": -0.0025588232801821657,
+    "drag": 256.1072671074371,
+    "downforce": 2.6605049151585405,
+    "settled": true,
+    "warnings": [
+      "Light browser mesh: check mesh sensitivity with the connected OpenFOAM backend before relying on aerodynamic loads.",
+      "Prism layers cover less than 20% of the car wall; use the server for detailed near-wall analysis."
+    ],
+    "cdSpan": 0.00001043234965825146,
+    "clSpan": 0.000006273320197059621,
+    "samples": 300,
+    "openfoam": {
+      "runtime": "wasm",
+      "run": "openfoam-wasm:b73c44862e290a830190b8820b95849c04e6dccf8037cfe7e7e56cc9ae23f61c",
+      "iterations": 300,
+      "averagingIterations": 50,
+      "residuals": {
+        "Ux": 0.00000215932200622,
+        "Uy": 0.00000348770031474,
+        "Uz": 0.00000186582556978,
+        "p": 0.00000228645832508,
+        "omega": 3.67121424412e-7,
+        "k": 5.34199669896e-7
+      },
+      "residualConverged": true,
+      "meshOk": true,
+      "layerCoverage": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

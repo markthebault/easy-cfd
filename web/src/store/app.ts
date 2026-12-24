@@ -280,6 +280,10 @@ export function loadPorsche911(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = D
   return loadOfficialModel("porsche911", wind);
 }
 
+export function loadMX5NC(wind: Pick<Settings, "speed_kmh" | "yaw_deg"> = DEFAULT_SETTINGS) {
+  return loadOfficialModel("mx5nc", wind);
+}
+
 export async function loadGT() {
   app.set({ step: "car", view: "setup", run: null });
   await setDesign(newDesignDoc("Aero GT", { kind: "sample", model: "gt", wing: false }));

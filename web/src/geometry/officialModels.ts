@@ -1,8 +1,18 @@
 import { gt4rs, GT4RS_FILE, GT4RS_PAINT } from "./gt4rs";
+import { mx5nc, MX5NC_FILE, MX5NC_PAINT } from "./mx5nc";
 import { porsche911, PORSCHE911_FILE, PORSCHE911_PAINT } from "./porsche911";
 import type { RawMesh } from "./model";
 
-export type OfficialModelId = "gt4rs" | "porsche911";
+export type OfficialModelId = "gt4rs" | "porsche911" | "mx5nc";
+
+export interface ModelCredit {
+  title: string;
+  sourceUrl: string;
+  author: string;
+  authorUrl: string;
+  license: string;
+  licenseUrl: string;
+}
 
 export interface OfficialModel {
   id: OfficialModelId;
@@ -16,6 +26,7 @@ export interface OfficialModel {
   poster: string;
   hasWing: boolean;
   testId: string;
+  credit?: ModelCredit;
   load: (wing: boolean) => Promise<(RawMesh & { base: boolean })[]>;
 }
 
@@ -48,6 +59,28 @@ export const OFFICIAL_MODELS: readonly OfficialModel[] = [
     hasWing: false,
     testId: "try-porsche911",
     load: () => porsche911(),
+  },
+  {
+    id: "mx5nc",
+    make: "Mazda",
+    titlePrefix: "MX-5",
+    titleEmphasis: "NC",
+    shortLabel: "MX-5 NC",
+    file: MX5NC_FILE,
+    paint: MX5NC_PAINT,
+    accent: "#f4be44",
+    poster: "mx5nc/preview.webp",
+    hasWing: false,
+    testId: "try-mx5nc",
+    credit: {
+      title: "2009 Mazda Miata MX-5 Roadster",
+      sourceUrl: "https://sketchfab.com/3d-models/2009-mazda-miata-mx-5-roadster-96056443d55c4afaa90099e9e1d45d9b",
+      author: "Res1n",
+      authorUrl: "https://sketchfab.com/Res1n",
+      license: "CC BY 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    },
+    load: () => mx5nc(),
   },
 ];
 

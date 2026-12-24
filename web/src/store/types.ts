@@ -13,7 +13,7 @@ export interface FileRef {
   size: number;
 }
 
-export type SourceRef = { kind: "sample"; wing: boolean; model?: "gt" | "gt4rs" | "porsche911" } | { kind: "files"; files: FileRef[] };
+export type SourceRef = { kind: "sample"; wing: boolean; model?: "gt" | "gt4rs" | "porsche911" | "mx5nc" } | { kind: "files"; files: FileRef[] };
 
 /** User choices per part, keyed by `file::name` so they survive re-imports. */
 export interface PartOverride {

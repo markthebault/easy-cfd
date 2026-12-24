@@ -46,13 +46,14 @@ export interface Part {
   /** The part's own switch, before its group's switch is applied. */
   selfEnabled?: boolean;
   /** Optional display-only geometry in the same file coordinates as this part. */
-  previewTrim?: { url: string; rotation: number[]; scale: number; offset: Vec3 };
+  previewTrim?: { url: string; rotation: number[]; scale: number; offset: Vec3; replaceMesh?: boolean };
 }
 
 export interface RawMesh {
   name: string;
   file: string;
   previewTrim?: string;
+  replaceMesh?: boolean;
   positions: Float32Array; // file coordinates
 }
 
@@ -259,7 +260,7 @@ export function buildParts(raw: (RawMesh & { base: boolean })[], opts: ImportOpt
       positions,
       wheel: wheelish ? { center, radius: Math.max(0.01, (b.high[2] - b.low[2]) / 2) } : null,
       base: p.base,
-      ...(p.previewTrim ? { previewTrim: { url: p.previewTrim, rotation: m, scale: s, offset } } : {}),
+      ...(p.previewTrim ? { previewTrim: { url: p.previewTrim, rotation: m, scale: s, offset, ...(p.replaceMesh ? { replaceMesh: true } : {}) } } : {}),
     };
   });
 }
